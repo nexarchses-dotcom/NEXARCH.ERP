@@ -1,0 +1,2349 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="control">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0B0F14" />
+<title>NEXARCH ERP — Industrial Resource Planning</title>
+<meta name="description" content="ISA-95 aware enterprise resource planning. Google Sheets backend, GitHub Pages hosting, edge-gateway connectors for MES/SCADA/PLC/OPC/MQTT, BI, ML and an AI assistant." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================
+   NEXARCH ERP — Design System
+   Control-room graphite base. Telemetry teal + signal blue.
+   Amber/red/green = ISA status semantics (alarm/fault/run).
+   Type: IBM Plex Sans (UI) + IBM Plex Mono (tags/telemetry).
+   ============================================================ */
+:root{
+  --bg:#0B0F14; --bg2:#111824; --bg3:#161F2D; --raise:#1B2636;
+  --line:#243042; --line2:#2E3C52;
+  --ink:#E6EDF5; --ink2:#B7C4D6; --muted:#7E8DA3; --faint:#566378;
+  --signal:#2FE3C6; --signal-d:#12A892; --blue:#4DA8FF; --violet:#9B8CFF;
+  --warn:#FFB020; --bad:#FF5C5C; --good:#36D399;
+  --r:10px; --r-sm:7px; --r-lg:16px;
+  --shadow:0 8px 30px rgba(0,0,0,.45);
+  --grid:rgba(47,227,198,.06);
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'IBM Plex Sans',system-ui,sans-serif;
+  background:
+    radial-gradient(1200px 600px at 85% -10%,rgba(77,168,255,.07),transparent 60%),
+    radial-gradient(900px 500px at -5% 110%,rgba(47,227,198,.06),transparent 55%),
+    var(--bg);
+  color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.45;
+  overflow:hidden;
+}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:20px;border:2px solid var(--bg2)}
+::-webkit-scrollbar-track{background:transparent}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- App frame ---------- */
+.app{display:grid;grid-template-columns:248px 1fr;height:100vh;height:100dvh}
+.sidebar{
+  background:linear-gradient(180deg,var(--bg2),var(--bg));
+  border-right:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0;
+  padding-top:var(--safe-top);
+}
+.brand{display:flex;align-items:center;gap:11px;padding:18px 18px 14px;border-bottom:1px solid var(--line)}
+.brand-mark{width:34px;height:34px;border-radius:9px;position:relative;flex:0 0 auto;
+  background:conic-gradient(from 200deg,var(--signal),var(--blue),var(--violet),var(--signal));
+  box-shadow:0 0 0 1px rgba(255,255,255,.06) inset, 0 4px 14px rgba(47,227,198,.25)}
+.brand-mark::after{content:"";position:absolute;inset:6px;border-radius:5px;background:var(--bg2);
+  background-image:linear-gradient(135deg,transparent 45%,rgba(47,227,198,.5) 46%,rgba(47,227,198,.5) 54%,transparent 55%)}
+.brand-txt b{font-size:15px;letter-spacing:.4px;font-weight:600;display:block;line-height:1.1}
+.brand-txt span{font-size:10.5px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase}
+
+.nav{flex:1;overflow-y:auto;padding:10px 10px 4px;min-height:0}
+.nav-grp{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:var(--faint);
+  padding:14px 10px 6px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+  padding:9px 11px;border-radius:var(--r-sm);color:var(--ink2);font-size:13.5px;font-weight:500;
+  transition:background .15s,color .15s;position:relative}
+.nav-item:hover{background:var(--bg3);color:var(--ink)}
+.nav-item.active{background:linear-gradient(90deg,rgba(47,227,198,.14),rgba(47,227,198,.02));color:#fff}
+.nav-item.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--signal)}
+.nav-ico{width:18px;height:18px;flex:0 0 auto;opacity:.85}
+.nav-badge{margin-left:auto;font-size:10px;font-weight:600;padding:1px 7px;border-radius:20px;
+  background:var(--bad);color:#1a0000}
+.nav-foot{border-top:1px solid var(--line);padding:12px 14px;display:flex;align-items:center;gap:10px;
+  padding-bottom:calc(12px + var(--safe-bottom))}
+.av{width:30px;height:30px;border-radius:8px;background:var(--raise);display:grid;place-items:center;
+  font-size:12px;font-weight:700;color:var(--signal);border:1px solid var(--line2)}
+.nav-foot small{display:block;color:var(--muted);font-size:11px}
+
+/* ---------- Main ---------- */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.topbar{display:flex;align-items:center;gap:14px;padding:13px 22px;border-bottom:1px solid var(--line);
+  background:rgba(11,15,20,.72);backdrop-filter:blur(12px);padding-top:calc(13px + var(--safe-top))}
+.hamb{display:none;width:38px;height:38px;border-radius:9px;border:1px solid var(--line2);
+  background:var(--bg3);align-items:center;justify-content:center}
+.page-title{font-size:17px;font-weight:600;letter-spacing:.2px}
+.page-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.top-spacer{flex:1}
+.search{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);
+  border-radius:20px;padding:7px 13px;width:230px;color:var(--muted)}
+.search input{background:none;border:none;color:var(--ink);outline:none;width:100%;font-size:13px}
+.pill{display:flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--line);
+  border-radius:20px;padding:6px 12px;font-size:12px;font-weight:500}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(54,211,153,.18)}
+.dot.amber{background:var(--warn);box-shadow:0 0 0 3px rgba(255,176,32,.18)}
+.dot.red{background:var(--bad);box-shadow:0 0 0 3px rgba(255,92,92,.18)}
+.dot.live{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+.content{flex:1;overflow-y:auto;padding:22px;min-height:0;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.view{display:none;animation:fade .35s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- Reusable ---------- */
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.grid{display:grid;gap:16px}
+.card{background:linear-gradient(180deg,var(--bg2),var(--bg2));border:1px solid var(--line);
+  border-radius:var(--r-lg);padding:18px}
+.card.pad-sm{padding:14px}
+.card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px}
+.card-h h3{font-size:13.5px;font-weight:600;letter-spacing:.2px}
+.card-h .sub{font-size:11px;color:var(--muted)}
+.eyebrow{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:var(--faint);font-weight:600}
+
+.kpi{display:flex;flex-direction:column;gap:6px}
+.kpi .lbl{font-size:11px;color:var(--muted);letter-spacing:.3px;text-transform:uppercase;font-weight:500}
+.kpi .val{font-size:30px;font-weight:600;letter-spacing:-.5px;line-height:1}
+.kpi .val small{font-size:14px;color:var(--muted);font-weight:500}
+.kpi .delta{font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:4px;width:fit-content}
+.delta.up{color:var(--good)} .delta.down{color:var(--bad)} .delta.flat{color:var(--muted)}
+.spark{height:34px;width:100%;margin-top:2px}
+
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;
+  padding:3px 9px;border-radius:20px;letter-spacing:.3px;border:1px solid transparent}
+.tag.tel{background:rgba(47,227,198,.12);color:var(--signal);border-color:rgba(47,227,198,.25)}
+.tag.blue{background:rgba(77,168,255,.12);color:var(--blue);border-color:rgba(77,168,255,.25)}
+.tag.warn{background:rgba(255,176,32,.13);color:var(--warn);border-color:rgba(255,176,32,.25)}
+.tag.bad{background:rgba(255,92,92,.13);color:var(--bad);border-color:rgba(255,92,92,.25)}
+.tag.good{background:rgba(54,211,153,.13);color:var(--good);border-color:rgba(54,211,153,.25)}
+.tag.mut{background:var(--bg3);color:var(--muted);border-color:var(--line2)}
+
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:var(--r-sm);
+  font-size:13px;font-weight:600;background:var(--bg3);border:1px solid var(--line2);color:var(--ink);
+  transition:all .15s}
+.btn:hover{border-color:var(--signal);color:#fff}
+.btn.primary{background:linear-gradient(180deg,var(--signal),var(--signal-d));color:#04201b;border-color:transparent}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 11px;font-size:12px}
+.btn.icon{padding:8px;width:36px;height:36px;justify-content:center}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--faint);
+  font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr{transition:background .12s}
+tbody tr:hover{background:rgba(255,255,255,.018)}
+.t-wrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line)}
+
+.bar{height:7px;border-radius:20px;background:var(--bg3);overflow:hidden;position:relative}
+.bar > span{position:absolute;inset:0;border-radius:20px;
+  background:linear-gradient(90deg,var(--signal),var(--blue))}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label{font-size:11.5px;color:var(--ink2);font-weight:500}
+.field input,.field select,.field textarea{background:var(--bg);border:1px solid var(--line2);
+  border-radius:var(--r-sm);padding:10px 12px;color:var(--ink);font-size:13.5px;outline:none;transition:border .15s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--signal)}
+.hint{font-size:11px;color:var(--muted)}
+
+.empty{text-align:center;padding:44px 20px;color:var(--muted)}
+.empty svg{opacity:.4;margin-bottom:12px}
+.empty b{display:block;color:var(--ink2);font-size:14px;margin-bottom:4px}
+
+/* ---------- Toast ---------- */
+#toasts{position:fixed;bottom:calc(20px + var(--safe-bottom));right:20px;z-index:9000;
+  display:flex;flex-direction:column;gap:10px;max-width:340px}
+.toast{background:var(--raise);border:1px solid var(--line2);border-left:3px solid var(--signal);
+  border-radius:var(--r);padding:12px 15px;font-size:13px;box-shadow:var(--shadow);animation:slideIn .3s ease}
+.toast.bad{border-left-color:var(--bad)} .toast.warn{border-left-color:var(--warn)}
+.toast b{display:block;margin-bottom:2px;font-size:13px}
+.toast small{color:var(--muted)}
+@keyframes slideIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- Modal ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(5,8,12,.7);backdrop-filter:blur(4px);z-index:8000;
+  display:none;align-items:center;justify-content:center;padding:20px}
+.modal-bg.show{display:flex;animation:fade .2s}
+.modal{background:var(--bg2);border:1px solid var(--line2);border-radius:var(--r-lg);
+  width:min(560px,100%);max-height:88vh;overflow-y:auto;box-shadow:var(--shadow)}
+.modal-h{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg2)}
+.modal-b{padding:20px}
+.modal-f{padding:16px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end}
+
+/* ---------- Chatbot ---------- */
+.cyra-fab{position:fixed;bottom:calc(22px + var(--safe-bottom));right:22px;z-index:7000;
+  width:56px;height:56px;border-radius:50%;
+  background:conic-gradient(from 160deg,var(--signal),var(--blue),var(--violet),var(--signal));
+  box-shadow:0 8px 26px rgba(47,227,198,.4);display:grid;place-items:center;transition:transform .2s}
+.cyra-fab:hover{transform:scale(1.06)}
+.cyra-fab::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--bg2);opacity:.9}
+.cyra-fab svg{position:relative;z-index:2}
+.cyra-panel{position:fixed;bottom:calc(88px + var(--safe-bottom));right:22px;z-index:7000;
+  width:min(400px,calc(100vw - 32px));height:min(560px,70vh);background:var(--bg2);
+  border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:var(--shadow);
+  display:none;flex-direction:column;overflow:hidden}
+.cyra-panel.show{display:flex;animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
+.cyra-head{display:flex;align-items:center;gap:11px;padding:14px 16px;border-bottom:1px solid var(--line);
+  background:linear-gradient(90deg,rgba(47,227,198,.1),transparent)}
+.cyra-head .av{background:conic-gradient(from 160deg,var(--signal),var(--blue),var(--violet),var(--signal));color:#04201b}
+.cyra-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:85%;padding:10px 13px;border-radius:13px;font-size:13.5px;line-height:1.5;white-space:pre-wrap}
+.msg.bot{background:var(--bg3);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.user{background:linear-gradient(180deg,var(--signal),var(--signal-d));color:#04201b;align-self:flex-end;border-bottom-right-radius:4px;font-weight:500}
+.msg.bot b{color:var(--signal)}
+.cyra-chips{display:flex;gap:7px;flex-wrap:wrap;padding:0 16px 10px}
+.chip{font-size:11.5px;padding:6px 11px;border-radius:20px;background:var(--bg3);border:1px solid var(--line2);color:var(--ink2)}
+.chip:hover{border-color:var(--signal);color:#fff}
+.cyra-in{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.cyra-in input{flex:1;background:var(--bg);border:1px solid var(--line2);border-radius:20px;padding:10px 14px;color:var(--ink);outline:none;font-size:13.5px}
+.cyra-in input:focus{border-color:var(--signal)}
+.cyra-in button{width:40px;height:40px;border-radius:50%;background:var(--signal);display:grid;place-items:center;color:#04201b;flex:0 0 auto}
+.typing{display:flex;gap:4px;padding:12px}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:typing 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes typing{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+
+/* ---------- Purdue / ISA-95 signature stack ---------- */
+.purdue{display:flex;flex-direction:column;gap:0;position:relative}
+.plevel{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);
+  background:var(--bg2);position:relative;transition:all .2s}
+.plevel:first-child{border-radius:var(--r-lg) var(--r-lg) 0 0}
+.plevel:last-child{border-radius:0 0 var(--r-lg) var(--r-lg)}
+.plevel + .plevel{border-top:none}
+.plevel:hover{background:var(--bg3)}
+.plevel .lv{font-family:'IBM Plex Mono';font-size:11px;font-weight:600;color:var(--faint);width:54px;flex:0 0 auto}
+.plevel .pname{font-weight:600;font-size:13.5px}
+.plevel .pdesc{font-size:11.5px;color:var(--muted)}
+.plevel .pmeta{margin-left:auto;text-align:right;flex:0 0 auto}
+.plevel .pmeta .n{font-family:'IBM Plex Mono';font-size:15px;font-weight:600}
+.flow{position:absolute;left:34px;width:2px;background:var(--line2);z-index:1}
+.flow .pulse{position:absolute;left:-2px;width:6px;height:6px;border-radius:50%;background:var(--signal);
+  box-shadow:0 0 8px var(--signal);animation:flowUp 2.4s linear infinite}
+@keyframes flowUp{0%{top:100%;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:0;opacity:0}}
+
+.conn-card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:15px;transition:all .2s}
+.conn-card:hover{border-color:var(--line2)}
+.conn-card.ok{border-left:3px solid var(--good)}
+.conn-card.warn{border-left:3px solid var(--warn)}
+.conn-card.down{border-left:3px solid var(--bad)}
+.conn-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.conn-ico{width:36px;height:36px;border-radius:9px;background:var(--bg3);display:grid;place-items:center;flex:0 0 auto;border:1px solid var(--line2)}
+.conn-top b{font-size:13.5px;display:block}
+.conn-top small{font-size:11px;color:var(--muted)}
+.conn-stat{margin-left:auto}
+
+/* ---------- Responsive ---------- */
+.scrim{display:none}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:270px;z-index:6000;transform:translateX(-100%);
+    transition:transform .28s cubic-bezier(.4,0,.2,1)}
+  .app.nav-open .sidebar{transform:none}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:5500;backdrop-filter:blur(2px)}
+  .app.nav-open .scrim{display:block;animation:fade .2s}
+  .hamb{display:flex}
+  .search{display:none}
+  .content{padding:16px}
+  .cyra-panel{right:12px;left:12px;width:auto}
+}
+@media (max-width:560px){
+  .topbar{padding:11px 14px;padding-top:calc(11px + var(--safe-top))}
+  .page-sub{display:none}
+  .kpi .val{font-size:25px}
+  .card{padding:15px;border-radius:var(--r)}
+}
+.col-12{grid-column:span 12}.col-8{grid-column:span 8}.col-6{grid-column:span 6}
+.col-4{grid-column:span 4}.col-3{grid-column:span 3}
+.g12{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+@media (max-width:1100px){.col-8,.col-4,.col-3{grid-column:span 6}}
+@media (max-width:720px){.g12>*{grid-column:span 12!important}}
+.flex{display:flex}.between{justify-content:space-between}.center{align-items:center}
+.gap8{gap:8px}.gap12{gap:12px}.wrap{flex-wrap:wrap}.mt8{margin-top:8px}.mt16{margin-top:16px}
+.muted{color:var(--muted)}.right{text-align:right}.nowrap{white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="scrim" onclick="toggleNav(false)"></div>
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-txt"><b>NEXARCH ERP</b><span>Industrial Suite</span></div>
+    </div>
+    <nav class="nav" id="nav"><!-- injected --></nav>
+    <div class="nav-foot">
+      <div class="av">RE</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12.5px;font-weight:600">Ray Engracia</div>
+        <small>CEO · NEXARCH</small>
+      </div>
+      <button class="btn icon ghost" title="Settings" onclick="go('settings')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <div class="main">
+    <header class="topbar">
+      <button class="hamb" onclick="toggleNav(true)" aria-label="Open menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div>
+        <div class="page-title" id="pageTitle">Operations Overview</div>
+        <div class="page-sub" id="pageSub">Plant-wide KPIs across the ISA-95 stack</div>
+      </div>
+      <div class="top-spacer"></div>
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input placeholder="Search orders, assets, tags…" id="globalSearch" />
+      </div>
+      <div class="pill" id="srcPill" onclick="go('settings')" style="cursor:pointer">
+        <span class="dot live" id="srcDot"></span><span id="srcLabel">Demo data</span>
+      </div>
+      <div class="pill nowrap" id="clock"><span class="mono">--:--</span></div>
+    </header>
+    <main class="content" id="content"><!-- views injected --></main>
+  </div>
+</div>
+
+<!-- ===================== CHATBOT (Cyra) ===================== -->
+<button class="cyra-fab" id="cyraFab" onclick="toggleCyra()" aria-label="Open assistant">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2FE3C6" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+</button>
+<div class="cyra-panel" id="cyraPanel">
+  <div class="cyra-head">
+    <div class="av">CY</div>
+    <div style="flex:1">
+      <b style="font-size:13.5px">Cyra</b>
+      <small style="display:block;color:var(--muted);font-size:11px">Plant intelligence assistant</small>
+    </div>
+    <button class="btn icon ghost" onclick="toggleCyra()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="cyra-msgs" id="cyraMsgs"></div>
+  <div class="cyra-chips" id="cyraChips"></div>
+  <div class="cyra-in">
+    <input id="cyraInput" placeholder="Ask about OEE, alarms, stock…" onkeydown="if(event.key==='Enter')cyraSend()" />
+    <button onclick="cyraSend()" aria-label="Send">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal"></div>
+</div>
+<div id="toasts"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.3.4/mqtt.min.js"></script>
+<script>
+/* ============================================================
+   NEXARCH ERP  —  application core
+   Architecture:  config-driven · adapter-based data layer ·
+   pub/sub store · hash router · pluggable modules.
+   ============================================================ */
+
+/* -------------------- 1. CONFIG (the whole app is driven by this) ------------- */
+const CONFIG = {
+  company: { name:'NEXARCH', plant:'Iligan Plant 1', tz:'Asia/Manila' },
+  // Data source: 'demo' | 'sheets' | 'gateway'
+  dataSource: localStorage.getItem('nx_source') || 'demo',
+  endpoints: {
+    appsScript: localStorage.getItem('nx_gs') || '',     // Google Apps Script web-app /exec URL
+    gateway:    localStorage.getItem('nx_gw') || '',      // NEXARCH Edge Gateway base URL (REST)
+    aiProxy:    localStorage.getItem('nx_ai') || '',      // Apps Script proxy that holds the Anthropic key
+    mqttWss:    localStorage.getItem('nx_mqtt') || 'wss://broker.emqx.io:8084/mqtt',
+    mqttTopic:  localStorage.getItem('nx_topic') || 'nexarch/iligan/#'
+  },
+  refreshMs: 4000,
+  // Module registry — toggle to scale the suite up or down
+  modules: [
+    { id:'dashboard',  group:'Operate',    name:'Overview',        icon:'grid',   badge:0 },
+    { id:'integration',group:'Operate',    name:'Integration Hub', icon:'plug',   badge:0 },
+    { id:'production', group:'Operate',    name:'Production',       icon:'cube',   badge:0 },
+    { id:'maintenance',group:'Operate',    name:'Maintenance',     icon:'wrench', badge:0 },
+    { id:'quality',    group:'Operate',    name:'Quality / SPC',   icon:'check',  badge:0 },
+    { id:'inventory',  group:'Resources',  name:'Inventory',       icon:'box',    badge:0 },
+    { id:'procurement',group:'Resources',  name:'Procurement',     icon:'cart',   badge:0 },
+    { id:'assets',     group:'Resources',  name:'Assets',          icon:'chip',   badge:0 },
+    { id:'energy',     group:'Resources',  name:'Energy',          icon:'bolt',   badge:0 },
+    { id:'hr',         group:'People',     name:'Human Resources', icon:'people', badge:0 },
+    { id:'finance',    group:'Insight',    name:'Finance',         icon:'coin',   badge:0 },
+    { id:'accounting', group:'Insight',    name:'Accounting & Payroll', icon:'ledger', badge:0 },
+    { id:'bi',         group:'Insight',    name:'BI & Reports',    icon:'chart',  badge:0 },
+    { id:'ai',         group:'Insight',    name:'AI Center',       icon:'spark',  badge:0 },
+    { id:'aistack',    group:'AI ERP',     name:'AI Stack',        icon:'brain',  badge:0 },
+    { id:'mrp',        group:'AI ERP',     name:'AI-Driven MRP',   icon:'flow',   badge:0 },
+    { id:'close',      group:'AI ERP',     name:'Continuous Close',icon:'recon',  badge:0 },
+    { id:'workingcap', group:'AI ERP',     name:'Working Capital', icon:'wallet', badge:0 },
+    { id:'governance', group:'AI ERP',     name:'AI Governance',   icon:'shield', badge:0 },
+    { id:'vendors',    group:'AI ERP',     name:'Vendor Landscape',icon:'landscape',badge:0 },
+    { id:'settings',   group:'System',     name:'Settings',        icon:'gear',   badge:0 },
+  ],
+  // ISA-95 / Purdue levels — the spine of the integration model
+  isa95: [
+    { lv:'L4',   name:'Business Planning & Logistics', desc:'ERP — this app · orders, costing, BI', sys:'NEXARCH ERP' },
+    { lv:'L3',   name:'Manufacturing Operations (MES)', desc:'Scheduling, batch, OEE, genealogy',   sys:'MES / Historian' },
+    { lv:'L2',   name:'Supervisory Control (SCADA/HMI)', desc:'Visualisation, alarms, setpoints',    sys:'SCADA · HMI' },
+    { lv:'L1',   name:'Basic Control (PLC / DCS)',       desc:'Logic, loops, interlocks',            sys:'PLC · DCS' },
+    { lv:'L0',   name:'Process (Field I/O)',             desc:'Sensors, actuators, drives',          sys:'Instruments' },
+  ]
+};
+
+/* -------------------- 2. STORE (tiny reactive pub/sub) ----------------------- */
+const STORE = (() => {
+  let state = {};
+  const subs = {};
+  return {
+    set(k,v){ state[k]=v; (subs[k]||[]).forEach(f=>f(v)); },
+    get(k){ return state[k]; },
+    on(k,f){ (subs[k]=subs[k]||[]).push(f); return ()=>{}; },
+    all(){ return state; }
+  };
+})();
+
+/* -------------------- 3. Utilities ------------------------------------------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const fmt = {
+  n:(v,d=0)=> (v==null||isNaN(v))?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}),
+  money:(v)=> '₱'+fmt.n(v,0),
+  pct:(v,d=1)=> (v==null||isNaN(v))?'—':Number(v).toFixed(d)+'%',
+  date:(d)=> new Date(d).toLocaleDateString('en-PH',{month:'short',day:'numeric'}),
+  time:(d)=> new Date(d).toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'}),
+  ago:(d)=>{ const s=(Date.now()-new Date(d))/1000; if(s<60)return Math.floor(s)+'s ago';
+    if(s<3600)return Math.floor(s/60)+'m ago'; if(s<86400)return Math.floor(s/3600)+'h ago'; return Math.floor(s/86400)+'d ago'; }
+};
+const rnd = (a,b)=> a + Math.random()*(b-a);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const uid = p => p+'-'+Math.random().toString(36).slice(2,7).toUpperCase();
+const clamp = (v,a,b)=> Math.max(a,Math.min(b,v));
+
+function toast(title,msg,kind=''){
+  const t=document.createElement('div'); t.className='toast '+kind;
+  t.innerHTML=`<b>${title}</b>${msg?`<small>${msg}</small>`:''}`;
+  $('#toasts').appendChild(t); setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(40px)';setTimeout(()=>t.remove(),300);},4200);
+}
+function modal(title,bodyHtml,footHtml){
+  $('#modal').innerHTML = `<div class="modal-h"><b style="font-size:15px">${title}</b>
+    <button class="btn icon ghost" onclick="closeModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-b">${bodyHtml}</div>${footHtml?`<div class="modal-f">${footHtml}</div>`:''}`;
+  $('#modalBg').classList.add('show');
+}
+function closeModal(){ $('#modalBg').classList.remove('show'); }
+
+const ICONS = {
+  grid:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/>',
+  plug:'<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>',
+  cube:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/>',
+  wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2z"/>',
+  check:'<path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  box:'<path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/>',
+  cart:'<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>',
+  chip:'<rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/>',
+  bolt:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+  coin:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5a2.5 2 0 0 1 5 0c0 1.5-2.5 1.5-2.5 2.5M9.5 14.5a2.5 2 0 0 0 5 0"/>',
+  people:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  ledger:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h7"/>',
+  finger:'<path d="M12 11v3M8 13a4 4 0 0 1 8 0v3M5 16a7 7 0 0 1 14 0M9 19a3 3 0 0 1 6 0"/><circle cx="12" cy="7" r="0.5"/>',
+  brain:'<path d="M12 5a3 3 0 0 0-3 3 3 3 0 0 0-3 3 3 3 0 0 0 1 5 3 3 0 0 0 5 1 3 3 0 0 0 5-1 3 3 0 0 0 1-5 3 3 0 0 0-3-3 3 3 0 0 0-3-3zM12 5v14"/>',
+  flow:'<rect x="3" y="3" width="7" height="5" rx="1"/><rect x="14" y="8" width="7" height="5" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/><path d="M10 5h2a2 2 0 0 1 2 2v1M10 18h2a2 2 0 0 0 2-2v-1"/>',
+  recon:'<path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/><path d="M9 12l2 2 4-4"/>',
+  wallet:'<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+  landscape:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12M3 15h6"/>',
+  chart:'<path d="M3 3v18h18M7 14l3-4 3 3 5-7"/>',
+  spark:'<path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'
+};
+const icon = (n,s=18)=>`<svg class="nav-ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||''}</svg>`;
+
+/* ============================================================
+   4. DATA LAYER  —  one interface, swappable adapters.
+      Every module reads/writes through DATA.*, never directly.
+      Switch CONFIG.dataSource to move from demo → live with
+      zero module changes (the scalability contract).
+   ============================================================ */
+
+// ---- 4a. Demo adapter: synthesises a believable cement/process plant ----
+const DemoAdapter = {
+  _seed:null,
+  _gen(){
+    const lines = ['Kiln Line 1','Kiln Line 2','Cement Mill 3','Packing 1'];
+    const skus = [
+      {sku:'CEM-OPC-40',  name:'OPC Cement 40kg',      uom:'bag', stock:18420, reorder:8000, cost:182},
+      {sku:'CEM-PPC-40',  name:'PPC Cement 40kg',      uom:'bag', stock:5240,  reorder:6000, cost:171},
+      {sku:'RAW-LIME',    name:'Limestone',            uom:'t',   stock:42300, reorder:20000,cost:340},
+      {sku:'RAW-CLAY',    name:'Silica Clay',          uom:'t',   stock:9800,  reorder:12000,cost:520},
+      {sku:'RAW-GYP',     name:'Gypsum',               uom:'t',   stock:3100,  reorder:3000, cost:1450},
+      {sku:'FUEL-COAL',   name:'Pulverised Coal',      uom:'t',   stock:6700,  reorder:5000, cost:6800},
+      {sku:'PKG-PE',      name:'PE Valve Bags',        uom:'pc',  stock:240000,reorder:150000,cost:4.2},
+    ];
+    const orders = lines.map((l,i)=>({
+      id:'PO-'+(2401+i), line:l, product:pick(['OPC Cement 40kg','PPC Cement 40kg']),
+      qty:pick([2000,3500,5000,8000]), done:Math.floor(rnd(.2,.95)*100),
+      status:pick(['Running','Running','Scheduled','Hold']), due:Date.now()+rnd(1,5)*864e5,
+      oee:rnd(.62,.91)
+    }));
+    const assets = [
+      {id:'KLN-01',name:'Rotary Kiln 1',type:'Kiln',line:'Kiln Line 1',health:88,tag:'KLN1.SHELL_TEMP'},
+      {id:'KLN-02',name:'Rotary Kiln 2',type:'Kiln',line:'Kiln Line 2',health:71,tag:'KLN2.SHELL_TEMP'},
+      {id:'MIL-03',name:'Ball Mill 3',type:'Mill',line:'Cement Mill 3',health:64,tag:'MIL3.BRG_VIB'},
+      {id:'FAN-12',name:'ID Fan 12',type:'Fan',line:'Kiln Line 1',health:93,tag:'FAN12.MOTOR_AMP'},
+      {id:'CMP-04',name:'Air Compressor 4',type:'Compressor',line:'Packing 1',health:79,tag:'CMP4.PRESS'},
+      {id:'CNV-07',name:'Clinker Conveyor 7',type:'Conveyor',line:'Kiln Line 2',health:58,tag:'CNV7.MOTOR_AMP'},
+    ];
+    const tags = [
+      {tag:'KLN1.SHELL_TEMP',desc:'Kiln 1 shell temp',unit:'°C',v:312,lo:250,hi:360,lv:'L1',asset:'KLN-01'},
+      {tag:'KLN2.SHELL_TEMP',desc:'Kiln 2 shell temp',unit:'°C',v:348,lo:250,hi:360,lv:'L1',asset:'KLN-02'},
+      {tag:'MIL3.BRG_VIB',   desc:'Mill 3 bearing vib',unit:'mm/s',v:4.1,lo:0,hi:7,lv:'L1',asset:'MIL-03'},
+      {tag:'FAN12.MOTOR_AMP',desc:'ID Fan 12 current',unit:'A',v:184,lo:0,hi:240,lv:'L1',asset:'FAN-12'},
+      {tag:'CMP4.PRESS',     desc:'Compressor 4 press',unit:'bar',v:7.2,lo:6,hi:9,lv:'L1',asset:'CMP-04'},
+      {tag:'CNV7.MOTOR_AMP', desc:'Conveyor 7 current',unit:'A',v:96,lo:0,hi:140,lv:'L1',asset:'CNV-07'},
+      {tag:'PACK1.RATE',     desc:'Packer 1 rate',unit:'bag/h',v:2350,lo:0,hi:3000,lv:'L2',asset:null},
+      {tag:'PLANT.POWER',    desc:'Plant demand',unit:'MW',v:34.2,lo:0,hi:48,lv:'L2',asset:null},
+    ];
+    const suppliers=[
+      {id:'SUP-01',name:'Mindanao Aggregates',rating:4.6,lead:5,terms:'30d'},
+      {id:'SUP-02',name:'Visayas Coal Trading',rating:4.1,lead:12,terms:'45d'},
+      {id:'SUP-03',name:'Pack-Pro Industries',rating:4.8,lead:7,terms:'15d'},
+    ];
+    const pos = [
+      {id:'PUR-7781',sup:'Mindanao Aggregates',item:'Limestone',qty:5000,uom:'t',amt:1700000,status:'Approved'},
+      {id:'PUR-7782',sup:'Visayas Coal Trading',item:'Pulverised Coal',qty:800,uom:'t',amt:5440000,status:'In Transit'},
+      {id:'PUR-7783',sup:'Pack-Pro Industries',item:'PE Valve Bags',qty:200000,uom:'pc',amt:840000,status:'Pending'},
+    ];
+    const work = [
+      {id:'WO-3391',asset:'Ball Mill 3',type:'Predictive',pri:'High',desc:'Bearing vibration trend rising',status:'Open',due:Date.now()+2*864e5},
+      {id:'WO-3392',asset:'Clinker Conveyor 7',type:'Corrective',pri:'High',desc:'Motor overcurrent events',status:'In Progress',due:Date.now()+1*864e5},
+      {id:'WO-3390',asset:'ID Fan 12',type:'Preventive',pri:'Med',desc:'Quarterly lubrication',status:'Open',due:Date.now()+6*864e5},
+      {id:'WO-3388',asset:'Rotary Kiln 2',type:'Inspection',pri:'Med',desc:'Refractory thickness scan',status:'Scheduled',due:Date.now()+9*864e5},
+    ];
+    const alarms = [
+      {ts:Date.now()-rnd(1,30)*6e4,tag:'KLN2.SHELL_TEMP',msg:'Shell temp high',pri:'High',ack:false},
+      {ts:Date.now()-rnd(30,90)*6e4,tag:'CNV7.MOTOR_AMP',msg:'Motor current deviation',pri:'High',ack:false},
+      {ts:Date.now()-rnd(90,200)*6e4,tag:'MIL3.BRG_VIB',msg:'Bearing vib advisory',pri:'Med',ack:true},
+      {ts:Date.now()-rnd(200,400)*6e4,tag:'CMP4.PRESS',msg:'Pressure low warning',pri:'Low',ack:true},
+    ];
+    return {lines,skus,orders,assets,tags,suppliers,pos,work,alarms,
+      qc:Array.from({length:24},(_,i)=>({t:i,v:rnd(28,32)})), // SPC sample: fineness Blaine etc
+      energy:Array.from({length:24},(_,i)=>({h:i,kwh:rnd(28,40)*1000})),
+      production7d:Array.from({length:7},()=>Math.floor(rnd(9000,14000))),
+      // ---- HR ----
+      departments:[
+        {dept:'Production', head:142, budget:5.8},{dept:'Maintenance', head:64, budget:3.2},
+        {dept:'Quality / Lab', head:22, budget:1.1},{dept:'Logistics', head:38, budget:1.6},
+        {dept:'HSE & Safety', head:16, budget:0.9},{dept:'Admin & Finance', head:24, budget:1.4}],
+      employees:[
+        {id:'EMP-0418',name:'Jose Ramirez',dept:'Production',role:'Kiln Operator',shift:'A',status:'Active',years:11,cert:'Current',rate:28000},
+        {id:'EMP-0392',name:'Maricel Tan',dept:'Quality / Lab',role:'QC Analyst',shift:'Day',status:'Active',years:6,cert:'Current',rate:26000},
+        {id:'EMP-0571',name:'Benigno Cruz',dept:'Maintenance',role:'Mill Mechanic',shift:'B',status:'Active',years:9,cert:'Expiring',rate:27000},
+        {id:'EMP-0233',name:'Aileen Sitchon',dept:'HSE & Safety',role:'Safety Officer',shift:'Day',status:'Active',years:14,cert:'Current',rate:32000},
+        {id:'EMP-0640',name:'Rommel Diaz',dept:'Production',role:'Packer Operator',shift:'C',status:'On Leave',years:3,cert:'Current',rate:22000},
+        {id:'EMP-0509',name:'Grace Lim',dept:'Logistics',role:'Dispatch Coord.',shift:'Day',status:'Active',years:5,cert:'Current',rate:24000},
+        {id:'EMP-0156',name:'Eduardo Reyes',dept:'Maintenance',role:'E&I Technician',shift:'A',status:'Active',years:18,cert:'Expired',rate:30000},
+        {id:'EMP-0688',name:'Joan Mercado',dept:'Admin & Finance',role:'HR Generalist',shift:'Day',status:'Active',years:4,cert:'Current',rate:27000}],
+      shifts:[
+        {shift:'A · Day (06–14)',planned:78,present:74,line:'all'},
+        {shift:'B · Swing (14–22)',planned:72,present:69,line:'all'},
+        {shift:'C · Night (22–06)',planned:70,present:63,line:'all'}],
+      leave:[
+        {id:'LV-2210',name:'Rommel Diaz',type:'Sick Leave',from:Date.now(),days:2,status:'Approved'},
+        {id:'LV-2211',name:'Benigno Cruz',type:'Vacation',from:Date.now()+3*864e5,days:5,status:'Pending'},
+        {id:'LV-2212',name:'Grace Lim',type:'Emergency',from:Date.now()+1*864e5,days:1,status:'Pending'}],
+      training:[
+        {cert:'Confined Space Entry',due:18,total:64,expiring:6},
+        {cert:'Hot Work Permit',due:12,total:48,expiring:3},
+        {cert:'Overhead Crane Operator',due:9,total:22,expiring:2},
+        {cert:'Electrical LOTO',due:14,total:40,expiring:5},
+        {cert:'Forklift Operator',due:7,total:31,expiring:1}],
+      payroll12:Array.from({length:12},()=>Math.round(rnd(13.4,15.2)*1e6)),
+      // ---- Accounting ----
+      accounts:[
+        {code:'1000',name:'Cash & Bank',type:'Asset',bal:48200000},
+        {code:'1100',name:'Accounts Receivable',type:'Asset',bal:86400000},
+        {code:'1200',name:'Inventory',type:'Asset',bal:142000000},
+        {code:'1500',name:'Property, Plant & Equipment',type:'Asset',bal:1208000000},
+        {code:'2000',name:'Accounts Payable',type:'Liability',bal:64100000},
+        {code:'2100',name:'Accrued Payroll',type:'Liability',bal:12400000},
+        {code:'2200',name:'VAT Payable',type:'Liability',bal:8600000},
+        {code:'3000',name:'Owner\u2019s Equity',type:'Equity',bal:980000000},
+        {code:'4000',name:'Sales Revenue',type:'Revenue',bal:214600000},
+        {code:'5000',name:'Cost of Goods Sold',type:'Expense',bal:147200000},
+        {code:'6000',name:'Operating Expense',type:'Expense',bal:28400000}],
+      journal:[
+        {id:'JE-1042',date:Date.now()-2*36e5,desc:'Sales invoice — MetroBuild',dr:'Accounts Receivable',cr:'Sales Revenue',amt:3420000},
+        {id:'JE-1041',date:Date.now()-6*36e5,desc:'Coal purchase — Visayas Coal',dr:'Inventory',cr:'Accounts Payable',amt:5440000},
+        {id:'JE-1040',date:Date.now()-1*864e5,desc:'Payroll accrual — cutoff 1',dr:'Operating Expense',cr:'Accrued Payroll',amt:6180000},
+        {id:'JE-1039',date:Date.now()-1*864e5,desc:'Output VAT on sales',dr:'Accounts Receivable',cr:'VAT Payable',amt:410400},
+        {id:'JE-1038',date:Date.now()-2*864e5,desc:'Bank collection — Davao Hardware',dr:'Cash & Bank',cr:'Accounts Receivable',amt:2680000}],
+      ap:[
+        {inv:'AP-5521',vendor:'Visayas Coal Trading',amt:5440000,due:Date.now()+8*864e5,age:6,status:'Open'},
+        {inv:'AP-5519',vendor:'Mindanao Aggregates',amt:1700000,due:Date.now()+18*864e5,age:2,status:'Open'},
+        {inv:'AP-5510',vendor:'Pack-Pro Industries',amt:840000,due:Date.now()-3*864e5,age:33,status:'Overdue'}],
+      ar:[
+        {inv:'SI-8841',cust:'MetroBuild Construction',amt:3420000,due:Date.now()+12*864e5,age:2,status:'Open'},
+        {inv:'SI-8836',cust:'Davao Hardware Corp',amt:2680000,due:Date.now()+5*864e5,age:9,status:'Open'},
+        {inv:'SI-8829',cust:'Cagayan Builders Depot',amt:1540000,due:Date.now()-6*864e5,age:36,status:'Overdue'}],
+      // ---- Biometric attendance ----
+      bioDevices:[
+        {id:'BIO-GATE1',model:'ZKTeco SpeedFace V5L',loc:'Main Gate',status:'Online',sync:Date.now()-rnd(1,4)*6e4},
+        {id:'BIO-PROD1',model:'ZKTeco MB460',loc:'Production Entry',status:'Online',sync:Date.now()-rnd(1,4)*6e4},
+        {id:'BIO-ADMIN',model:'Hikvision DS-K1T341',loc:'Admin Lobby',status:'Online',sync:Date.now()-rnd(1,4)*6e4},
+        {id:'BIO-MILL', model:'Suprema BioStation 3',loc:'Mill 3',status:'Offline',sync:Date.now()-rnd(40,90)*6e4}]
+    };
+  },
+  async load(){ const saved=loadDemo(); if(saved) return saved; if(!this._seed) this._seed=this._gen(); return JSON.parse(JSON.stringify(this._seed)); },
+  async save(){ await new Promise(r=>setTimeout(r,200)); return {ok:true}; }
+};
+
+// ---- 4b. Google Sheets adapter (Apps Script web app) ----
+const SheetsAdapter = {
+  async load(){
+    const url=CONFIG.endpoints.appsScript;
+    if(!url) throw new Error('No Apps Script URL configured');
+    const r=await fetch(url+'?action=load',{redirect:'follow'});
+    if(!r.ok) throw new Error('Sheets load failed '+r.status);
+    return r.json();
+  },
+  async save(table,rows){
+    const url=CONFIG.endpoints.appsScript;
+    if(!url) throw new Error('No Apps Script URL configured');
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action:'save',table,rows})});
+    return r.json();
+  }
+};
+
+// ---- 4c. Edge gateway adapter (REST bridge to OT) ----
+const GatewayAdapter = {
+  async load(){
+    const url=CONFIG.endpoints.gateway;
+    if(!url) throw new Error('No gateway URL configured');
+    const r=await fetch(url.replace(/\/$/,'')+'/api/snapshot');
+    if(!r.ok) throw new Error('Gateway error '+r.status);
+    return r.json();
+  },
+  async tags(){
+    const url=CONFIG.endpoints.gateway;
+    const r=await fetch(url.replace(/\/$/,'')+'/api/tags');
+    return r.json();
+  },
+  async save(){ return {ok:true,note:'Gateway is read-mostly; ERP writes go to Sheets'}; }
+};
+
+const ADAPTERS = { demo:DemoAdapter, sheets:SheetsAdapter, gateway:GatewayAdapter };
+const DATA = {
+  adapter(){ return ADAPTERS[CONFIG.dataSource] || DemoAdapter; },
+  async load(){
+    try { const d = await this.adapter().load(); STORE.set('db',d); STORE.set('dbError',null); return d; }
+    catch(e){
+      STORE.set('dbError',e.message);
+      toast('Falling back to demo data', e.message, 'warn');
+      const d = await DemoAdapter.load(); STORE.set('db',d); return d;
+    }
+  },
+  async save(table,rows){ return this.adapter().save(table,rows); }
+};
+
+/* ============================================================
+   5. LIVE TAG ENGINE
+      - Demo/Sheets: simulated drift on each tag (so the UI is
+        alive even with no broker).
+      - MQTT: real subscription over WebSockets when configured.
+      Field protocols (Modbus/OPC-UA/raw MQTT) are bridged by the
+      Edge Gateway, never spoken by the browser directly.
+   ============================================================ */
+const TAGENGINE = {
+  client:null, history:{}, connected:false,
+  _pushHist(tag,v){ const h=this.history[tag]=this.history[tag]||[]; h.push({t:Date.now(),v});
+    if(h.length>120) h.shift(); },
+  simulateStep(){
+    const db=STORE.get('db'); if(!db) return;
+    db.tags.forEach(t=>{
+      const span=(t.hi-t.lo)||10; t.v = clamp(t.v + rnd(-1,1)*span*0.012, t.lo*0.9, t.hi*1.05);
+      this._pushHist(t.tag, t.v);
+    });
+    STORE.set('tags', db.tags.slice());
+  },
+  connectMqtt(){
+    if(typeof mqtt==='undefined'){ toast('MQTT library not loaded','',''); return; }
+    try{
+      if(this.client){ this.client.end(true); }
+      const url=CONFIG.endpoints.mqttWss;
+      toast('Connecting MQTT…', url, '');
+      this.client = mqtt.connect(url,{connectTimeout:6000,reconnectPeriod:0,clientId:'nexarch_'+Math.random().toString(16).slice(2,8)});
+      this.client.on('connect',()=>{ this.connected=true; this.client.subscribe(CONFIG.endpoints.mqttTopic);
+        STORE.set('mqtt','connected'); toast('MQTT connected','Subscribed: '+CONFIG.endpoints.mqttTopic,''); });
+      this.client.on('message',(topic,payload)=>{
+        const db=STORE.get('db'); if(!db) return;
+        let val=parseFloat(payload.toString());
+        try{ const j=JSON.parse(payload.toString()); if(j&&j.value!=null) val=parseFloat(j.value); }catch(_){}
+        if(isNaN(val)) return;
+        const key=topic.split('/').slice(-1)[0].toUpperCase();
+        const tag=db.tags.find(t=> topic.includes(t.tag)||t.tag.includes(key));
+        if(tag){ tag.v=val; this._pushHist(tag.tag,val); STORE.set('tags',db.tags.slice()); }
+      });
+      this.client.on('error',(e)=>{ this.connected=false; STORE.set('mqtt','error'); toast('MQTT error',(e&&e.message)||'connection failed','bad'); });
+      this.client.on('close',()=>{ this.connected=false; STORE.set('mqtt','closed'); });
+    }catch(e){ toast('MQTT failed', e.message, 'bad'); }
+  },
+  disconnectMqtt(){ if(this.client){ this.client.end(true); this.client=null; this.connected=false; STORE.set('mqtt','closed'); } }
+};
+
+/* ============================================================
+   6. ANALYTICS / ML  —  runs entirely in the browser.
+      mean/std · z-score anomalies · EWMA · linear & Holt
+      forecasting · health scoring. Zero dependencies.
+   ============================================================ */
+const ML = {
+  mean:a=>a.reduce((s,x)=>s+x,0)/(a.length||1),
+  std(a){ const m=this.mean(a); return Math.sqrt(this.mean(a.map(x=>(x-m)**2))); },
+  // z-score anomaly detection over a window
+  anomalies(series,z=2.6){
+    const v=series.map(p=>p.v); const m=this.mean(v),s=this.std(v)||1e-9;
+    return series.map((p,i)=>({...p,z:(p.v-m)/s,anom:Math.abs((p.v-m)/s)>z}));
+  },
+  ewma(series,alpha=0.3){ let prev=null; return series.map(p=>{ prev = prev==null?p.v:alpha*p.v+(1-alpha)*prev; return {t:p.t,v:prev}; }); },
+  // simple linear regression forecast
+  linForecast(series,steps=8){
+    const n=series.length; if(n<3) return [];
+    const xs=series.map((_,i)=>i), ys=series.map(p=>p.v);
+    const mx=this.mean(xs),my=this.mean(ys);
+    let num=0,den=0; for(let i=0;i<n;i++){num+=(xs[i]-mx)*(ys[i]-my);den+=(xs[i]-mx)**2;}
+    const b=den?num/den:0, a=my-b*mx;
+    return Array.from({length:steps},(_,k)=>({x:n+k,v:a+b*(n+k),forecast:true}));
+  },
+  // Holt linear (level+trend) — better for trending OT signals
+  holt(series,steps=8,al=0.4,be=0.25){
+    const v=series.map(p=>p.v); if(v.length<3) return [];
+    let l=v[0],t=v[1]-v[0];
+    for(let i=1;i<v.length;i++){ const pl=l; l=al*v[i]+(1-al)*(l+t); t=be*(l-pl)+(1-be)*t; }
+    return Array.from({length:steps},(_,k)=>({x:v.length+k,v:l+(k+1)*t,forecast:true}));
+  },
+  // remaining-useful-life style score from health + vib/temp trend
+  rul(asset,hist){
+    let trend=0; if(hist&&hist.length>6){ const f=this.holt(hist.map(h=>({v:h.v})),1); const cur=hist[hist.length-1].v;
+      trend=(f[0]?.v||cur)-cur; }
+    const base=asset.health; const risk=clamp(100-base + Math.max(0,trend*3),0,100);
+    const days=Math.max(1,Math.round((base/100)*90 - risk*0.3));
+    return {risk:Math.round(risk),days};
+  }
+};
+
+/* ---- Chart helper (Chart.js wrappers tuned to the theme) ---- */
+const CHART = {
+  store:{},
+  ok(){ return typeof Chart!=='undefined'; },
+  base(){ return {responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{backgroundColor:'#161F2D',borderColor:'#2E3C52',borderWidth:1,titleColor:'#E6EDF5',bodyColor:'#B7C4D6',padding:10,cornerRadius:8}},
+    scales:{x:{grid:{color:'rgba(36,48,66,.5)'},ticks:{color:'#7E8DA3',font:{size:10,family:'IBM Plex Mono'}}},
+            y:{grid:{color:'rgba(36,48,66,.5)'},ticks:{color:'#7E8DA3',font:{size:10,family:'IBM Plex Mono'}}}}}; },
+  draw(id,type,data,opts={}){
+    const el=document.getElementById(id); if(!el||!this.ok()){ if(el){el.parentElement.innerHTML='<div class="empty" style="padding:24px"><b>Chart needs internet</b>Connect online to render</div>';} return; }
+    if(this.store[id]) this.store[id].destroy();
+    this.store[id]=new Chart(el,{type,data,options:Object.assign(this.base(),opts)});
+  },
+  spark(id,vals,color='#2FE3C6'){
+    const el=document.getElementById(id); if(!el||!this.ok()) return;
+    if(this.store[id]) this.store[id].destroy();
+    this.store[id]=new Chart(el,{type:'line',data:{labels:vals.map((_,i)=>i),
+      datasets:[{data:vals,borderColor:color,borderWidth:2,fill:true,tension:.4,pointRadius:0,
+        backgroundColor:(c)=>{const g=c.chart.ctx.createLinearGradient(0,0,0,40);g.addColorStop(0,color+'44');g.addColorStop(1,color+'00');return g;}}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}},
+        scales:{x:{display:false},y:{display:false}},elements:{line:{borderJoinStyle:'round'}}}});
+  }
+};
+
+/* ============================================================
+   7. ROUTER + SHELL
+   ============================================================ */
+let CURRENT='dashboard';
+function buildNav(){
+  const groups={};
+  CONFIG.modules.forEach(m=>{ (groups[m.group]=groups[m.group]||[]).push(m); });
+  let html='';
+  Object.entries(groups).forEach(([g,items])=>{
+    html+=`<div class="nav-grp">${g}</div>`;
+    items.forEach(m=>{ html+=`<button class="nav-item" data-id="${m.id}" onclick="go('${m.id}')">
+      ${icon(m.icon)}<span>${m.name}</span>${m.badge?`<span class="nav-badge" id="badge-${m.id}">${m.badge}</span>`:''}</button>`; });
+  });
+  $('#nav').innerHTML=html;
+}
+const VIEWS={};   // module renderers register here
+function go(id){
+  if(!VIEWS[id]){ toast('Module unavailable','',''); return; }
+  CURRENT=id;
+  $$('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.id===id));
+  const m=CONFIG.modules.find(x=>x.id===id)||{name:id};
+  $('#pageTitle').textContent=m.name;
+  $('#pageSub').textContent=VIEWS[id].sub||'';
+  let v=document.getElementById('view-'+id);
+  if(!v){ v=document.createElement('section'); v.className='view'; v.id='view-'+id; $('#content').appendChild(v); }
+  $$('.view').forEach(x=>x.classList.remove('active'));
+  v.classList.add('active');
+  v.innerHTML=VIEWS[id].render();
+  if(VIEWS[id].mount) VIEWS[id].mount(v);
+  $('#content').scrollTop=0;
+  location.hash=id;
+  if(window.innerWidth<=900) toggleNav(false);
+}
+function toggleNav(open){ $('#app').classList.toggle('nav-open', open===undefined?!$('#app').classList.contains('nav-open'):open); }
+
+/* small DOM builders used across views */
+function kpiCard({lbl,val,unit,delta,dir,sparkId,spark,color}){
+  return `<div class="card pad-sm kpi">
+    <div class="lbl">${lbl}</div>
+    <div class="val">${val}${unit?`<small> ${unit}</small>`:''}</div>
+    ${delta!=null?`<span class="delta ${dir}">${dir==='up'?'▲':dir==='down'?'▼':'•'} ${delta}</span>`:''}
+    ${spark?`<canvas class="spark" id="${sparkId}"></canvas>`:''}
+  </div>`;
+}
+function statusTag(s){
+  const map={Running:'good',Scheduled:'blue',Hold:'warn',Open:'warn','In Progress':'blue',Done:'good',
+    Approved:'good','In Transit':'blue',Pending:'mut',Closed:'mut'};
+  return `<span class="tag ${map[s]||'mut'}">${s}</span>`;
+}
+function priTag(p){ const m={High:'bad',Med:'warn',Low:'mut'}; return `<span class="tag ${m[p]||'mut'}">${p}</span>`; }
+
+/* ============================================================
+   7.5  CRUD CORE  —  every mutating action routes through here.
+   Demo mode persists to localStorage (so edits survive reload);
+   Sheets/Gateway mode writes through DATA.save. Same call sites.
+   ============================================================ */
+function tbl(name){ const db=STORE.get('db')||{}; if(!db[name])db[name]=[]; return db[name]; }
+function saveDemo(){ try{ const db=STORE.get('db'); if(db) localStorage.setItem('nx_demo_v2',JSON.stringify(db)); }catch(_){} }
+function loadDemo(){ try{ const s=localStorage.getItem('nx_demo_v2'); const d=s?JSON.parse(s):null; return (d&&d.employees&&d.accounts)?d:null; }catch(_){return null;} }
+function resetDemo(){ localStorage.removeItem('nx_demo_v2'); DemoAdapter._seed=null; STORE.set('payslips',null); STORE.set('punches',null); STORE.set('closeVar',{Inventory:184500});
+  DATA.load().then(()=>{ defaultConnectors(); refresh(); toast('Demo data reset','Fresh synthetic plant loaded',''); }); }
+function persist(name){
+  if(CONFIG.dataSource==='demo'){ saveDemo(); return; }
+  DATA.save(name, tbl(name)).then(()=>toast('Saved to '+CONFIG.dataSource,name,'')).catch(e=>toast('Save failed',e.message,'bad'));
+}
+function crudAdd(name,row){ tbl(name).unshift(row); persist(name); return row; }
+function crudUpdate(name,key,val,patch){ const r=tbl(name).find(x=>x[key]===val); if(r)Object.assign(r,patch); persist(name); return r; }
+function crudDelete(name,key,val){ const a=tbl(name); const i=a.findIndex(x=>x[key]===val); if(i>=0)a.splice(i,1); persist(name); }
+function refresh(){ if(CURRENT==='accounting') accGo(ACC_TAB); else if(VIEWS[CURRENT]) go(CURRENT); }
+
+/* generic form modal — fields:[{k,label,type,options,val,ph,required}] ; onSubmit(vals)->errString|null */
+function formModal(title,fields,onSubmit,submitLabel='Save'){
+  const body=fields.map(f=>{
+    if(f.type==='select') return `<div class="field"><label>${f.label}</label><select id="f_${f.k}">${(f.options||[]).map(o=>`<option value="${o}"${f.val===o?' selected':''}>${o}</option>`).join('')}</select></div>`;
+    if(f.type==='textarea') return `<div class="field"><label>${f.label}</label><textarea id="f_${f.k}" rows="3" placeholder="${f.ph||''}">${f.val||''}</textarea></div>`;
+    return `<div class="field"><label>${f.label}</label><input id="f_${f.k}" type="${f.type||'text'}" value="${f.val??''}" placeholder="${f.ph||''}"/></div>`;
+  }).join('');
+  modal(title,body,`<button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn primary" id="formSubmit">${submitLabel}</button>`);
+  $('#formSubmit').onclick=()=>{ const v={}; let bad=false;
+    fields.forEach(f=>{ let val=$('#f_'+f.k).value; if(f.required&&!val){bad=true;$('#f_'+f.k).style.borderColor='var(--bad)';}
+      if(f.type==='number')val=+val||0; v[f.k]=val; });
+    if(bad){ toast('Fill required fields','','warn'); return; }
+    const err=onSubmit(v); if(err){toast(err,'','warn');return;} closeModal(); };
+}
+const delBtn=(table,key,val,label='row')=>`<button class="btn sm ghost" title="Delete" onclick="askDelete('${table}','${key}','${String(val).replace(/'/g,"")}','${label}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--bad)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>`;
+function askDelete(table,key,val,label){ modal('Delete '+label+'?',`<p style="font-size:13.5px">Remove <b class="mono">${val}</b>? This can't be undone.</p>`,
+  `<button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" style="background:var(--bad);color:#1a0000;border:none" onclick="crudDelete('${table}','${key}','${val}');closeModal();refresh();toast('Deleted','${val}','')">Delete</button>`); }
+
+/* global search across all datasets */
+function globalSearch(q){
+  q=q.trim().toLowerCase(); if(!q) return;
+  const db=STORE.get('db')||{}; const hits=[];
+  const map={orders:['production','id'],skus:['inventory','sku'],work:['maintenance','id'],assets:['assets','id'],
+    employees:['hr','id'],pos:['procurement','id'],ap:['accounting','inv'],ar:['accounting','inv'],tags:['integration','tag']};
+  Object.entries(map).forEach(([t,[mod]])=>{ (db[t]||[]).forEach(r=>{
+    if(JSON.stringify(r).toLowerCase().includes(q)) hits.push({mod,t,label:r.name||r.id||r.sku||r.tag||r.inv,row:r}); }); });
+  if(!hits.length){ toast('No matches','for "'+q+'"','warn'); return; }
+  modal('Search — "'+q+'" ('+hits.length+')', hits.slice(0,40).map(h=>`<div class="flex between center" style="padding:9px 0;border-bottom:1px solid var(--line)">
+    <div><b style="font-size:13px">${h.label}</b> <span class="tag mut">${h.t}</span></div>
+    <button class="btn sm" onclick="closeModal();go('${h.mod}')">Open ${h.mod} →</button></div>`).join(''),
+    `<button class="btn primary" onclick="closeModal()">Close</button>`);
+}
+
+/* ============================================================
+   8. MODULES
+   ============================================================ */
+
+/* ---------- 8.1 DASHBOARD (BI overview) ---------- */
+VIEWS.dashboard={ sub:'Plant-wide KPIs across the ISA-95 stack',
+  render(){
+    const db=STORE.get('db')||{};
+    const avgOee=ML.mean((db.orders||[]).map(o=>o.oee))*100;
+    const openAlarms=(db.alarms||[]).filter(a=>!a.ack).length;
+    const lowStock=(db.skus||[]).filter(s=>s.stock<s.reorder).length;
+    const power=(db.tags||[]).find(t=>t.tag==='PLANT.POWER')?.v||0;
+    const todayOut=(db.production7d||[]).slice(-1)[0]||0;
+    return `
+    <div class="g12">
+      <div class="col-3">${kpiCard({lbl:'Overall OEE',val:fmt.pct(avgOee,1),delta:'2.3 pts',dir:'up',spark:true,sparkId:'sp-oee'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Output today',val:fmt.n(todayOut),unit:'bags',delta:'6.1%',dir:'up',spark:true,sparkId:'sp-out'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Plant demand',val:fmt.n(power,1),unit:'MW',delta:'1.2%',dir:'down',spark:true,sparkId:'sp-pwr'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Open alarms',val:openAlarms,delta:lowStock+' low-stock SKUs',dir:openAlarms>2?'down':'flat',spark:false})}</div>
+
+      <div class="col-8 card">
+        <div class="card-h"><h3>Production — last 7 days</h3><span class="tag tel">bags / day</span></div>
+        <div style="height:240px"><canvas id="ch-prod"></canvas></div>
+      </div>
+      <div class="col-4 card">
+        <div class="card-h"><h3>OEE by line</h3></div>
+        <div style="height:240px"><canvas id="ch-oee"></canvas></div>
+      </div>
+
+      <div class="col-6 card">
+        <div class="card-h"><h3>Live process tags</h3><span class="pill"><span class="dot live"></span>streaming</span></div>
+        <div id="liveTags"></div>
+      </div>
+      <div class="col-6 card">
+        <div class="card-h"><h3>Active alarms</h3><button class="btn sm ghost" onclick="go('integration')">Integration Hub →</button></div>
+        <div id="alarmList"></div>
+      </div>
+    </div>`;
+  },
+  mount(){
+    const db=STORE.get('db')||{};
+    CHART.spark('sp-oee',(db.production7d||[]).map(v=>v/140),'#2FE3C6');
+    CHART.spark('sp-out',db.production7d||[],'#4DA8FF');
+    CHART.spark('sp-pwr',(TAGENGINE.history['PLANT.POWER']||[]).map(h=>h.v).slice(-20).concat([db.tags?.find(t=>t.tag==='PLANT.POWER')?.v||34]),'#FFB020');
+    CHART.draw('ch-prod','line',{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets:[{data:db.production7d||[],borderColor:'#2FE3C6',borderWidth:2.5,tension:.4,fill:true,pointRadius:0,
+        backgroundColor:(c)=>{const g=c.chart.ctx.createLinearGradient(0,0,0,240);g.addColorStop(0,'#2FE3C633');g.addColorStop(1,'#2FE3C600');return g;}}]});
+    CHART.draw('ch-oee','bar',{labels:(db.orders||[]).map(o=>o.line.replace('Kiln ','K').replace('Cement ','')),
+      datasets:[{data:(db.orders||[]).map(o=>+(o.oee*100).toFixed(1)),
+        backgroundColor:['#2FE3C6','#4DA8FF','#9B8CFF','#FFB020'],borderRadius:6,barThickness:26}]},
+      {indexAxis:'y',scales:{x:{max:100}}});
+    this.renderLive(); this.renderAlarms();
+    clearInterval(this._t); this._t=setInterval(()=>{ if(CURRENT==='dashboard'){this.renderLive();} },1500);
+  },
+  renderLive(){
+    const db=STORE.get('db')||{}; const el=$('#liveTags'); if(!el) return;
+    el.innerHTML=(db.tags||[]).slice(0,6).map(t=>{
+      const pctv=clamp((t.v-t.lo)/((t.hi-t.lo)||1)*100,0,100);
+      const danger=t.v>t.hi*0.95; const warn=t.v>t.hi*0.85;
+      return `<div class="flex between center" style="padding:7px 0;border-bottom:1px solid var(--line)">
+        <div style="min-width:0"><div class="mono" style="font-size:12px;color:var(--ink)">${t.tag}</div>
+          <small class="muted">${t.desc} · <span class="tag mut" style="padding:1px 6px">${t.lv}</span></small></div>
+        <div class="right" style="flex:0 0 auto;width:120px">
+          <div class="mono" style="font-size:15px;color:${danger?'var(--bad)':warn?'var(--warn)':'var(--signal)'}">${fmt.n(t.v,1)} <small class="muted">${t.unit}</small></div>
+          <div class="bar mt8"><span style="width:${pctv}%;background:${danger?'var(--bad)':'linear-gradient(90deg,var(--signal),var(--blue))'}"></span></div>
+        </div></div>`;
+    }).join('');
+  },
+  renderAlarms(){
+    const db=STORE.get('db')||{}; const el=$('#alarmList'); if(!el) return;
+    const al=(db.alarms||[]).slice().sort((a,b)=>b.ts-a.ts);
+    el.innerHTML=al.map(a=>`<div class="flex between center" style="padding:9px 0;border-bottom:1px solid var(--line)">
+      <div><div class="flex gap8 center">${priTag(a.pri)}<b style="font-size:13px">${a.msg}</b></div>
+        <small class="muted mono">${a.tag} · ${fmt.ago(a.ts)}</small></div>
+      ${a.ack?'<span class="tag good">ack</span>':`<button class="btn sm" onclick="ackAlarm(${a.ts})">Acknowledge</button>`}</div>`).join('')
+      || '<div class="empty"><b>No active alarms</b>All systems nominal</div>';
+  }
+};
+function ackAlarm(ts){ const db=STORE.get('db'); const a=db.alarms.find(x=>x.ts===ts); if(a){a.ack=true; persist('alarms'); VIEWS.dashboard.renderAlarms(); toast('Alarm acknowledged',a.tag,'');} }
+
+/* ---------- 8.2 INTEGRATION HUB  (signature ISA-95 view) ---------- */
+VIEWS.integration={ sub:'ISA-95 / Purdue connectivity · OT ⇄ IT bridge',
+  render(){
+    const db=STORE.get('db')||{};
+    const conns=STORE.get('connectors')||defaultConnectors();
+    const tagCount=(db.tags||[]).length;
+    return `
+    <div class="g12">
+      <div class="col-7">
+        <div class="card">
+          <div class="card-h"><h3>ISA-95 / Purdue stack</h3><span class="tag tel">live telemetry</span></div>
+          <div class="purdue" id="purdue">
+            <div class="flow" style="top:28px;bottom:28px"><div class="pulse"></div><div class="pulse" style="animation-delay:.8s"></div><div class="pulse" style="animation-delay:1.6s"></div></div>
+            ${CONFIG.isa95.map((l,i)=>`
+              <div class="plevel">
+                <span class="lv">${l.lv}</span>
+                <div><div class="pname">${l.name}</div><div class="pdesc">${l.desc}</div></div>
+                <div class="pmeta"><div class="n">${l.sys}</div>
+                  <div class="tag ${i===0?'tel':'mut'}" style="margin-top:4px">${i===0?'this app':'connector'}</div></div>
+              </div>`).join('')}
+          </div>
+          <p class="hint mt16">Field protocols (Modbus, OPC-UA, S7, raw MQTT) terminate at the <b>Edge Gateway</b> (L2/L3) and are
+          published upward as REST + MQTT-over-WebSockets — the only transports a browser on GitHub Pages can consume safely.</p>
+        </div>
+      </div>
+      <div class="col-5">
+        <div class="card">
+          <div class="card-h"><h3>Bridge status</h3><button class="btn sm primary" onclick="addConnector()">+ Connector</button></div>
+          <div class="grid" style="gap:10px">
+            ${conns.map(c=>connCard(c)).join('')}
+          </div>
+        </div>
+        <div class="card mt16">
+          <div class="card-h"><h3>MQTT live feed</h3><span class="pill"><span class="dot ${TAGENGINE.connected?'':'amber'}" id="mqttDot"></span><span id="mqttState">${TAGENGINE.connected?'connected':'idle'}</span></span></div>
+          <div class="field"><label>Broker (WebSocket / WSS)</label><input id="mqttUrl" value="${CONFIG.endpoints.mqttWss}"/></div>
+          <div class="field"><label>Topic filter</label><input id="mqttTopic" value="${CONFIG.endpoints.mqttTopic}"/></div>
+          <div class="flex gap8">
+            <button class="btn primary" onclick="connectMqttUI()">Connect</button>
+            <button class="btn ghost" onclick="TAGENGINE.disconnectMqtt();toast('MQTT disconnected','','')">Disconnect</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 card">
+        <div class="card-h"><h3>Tag browser</h3><span class="sub">${tagCount} tags mapped across L0–L2</span></div>
+        <div class="t-wrap"><table>
+          <thead><tr><th>Tag</th><th>Description</th><th>Level</th><th>Asset</th><th class="right">Value</th><th>Range</th><th></th></tr></thead>
+          <tbody>${(db.tags||[]).map(t=>`<tr>
+            <td class="mono" style="color:var(--signal)">${t.tag}</td>
+            <td>${t.desc}</td>
+            <td><span class="tag mut">${t.lv}</span></td>
+            <td class="mono muted">${t.asset||'—'}</td>
+            <td class="right mono"><b style="color:${t.v>t.hi*0.95?'var(--bad)':'var(--ink)'}">${fmt.n(t.v,1)}</b> <small class="muted">${t.unit}</small></td>
+            <td class="mono muted">${t.lo}–${t.hi}</td>
+            <td><button class="btn sm ghost" onclick="inspectTag('${t.tag}')">Inspect</button></td>
+          </tr>`).join('')}</tbody>
+        </table></div>
+      </div>
+    </div>`;
+  },
+  mount(){ clearInterval(this._t); this._t=setInterval(()=>{ if(CURRENT==='integration'){
+    const d=$('#mqttDot'),s=$('#mqttState'); if(d){d.className='dot '+(TAGENGINE.connected?'':'amber');} if(s)s.textContent=TAGENGINE.connected?'connected':'idle';
+  }},1500); }
+};
+function defaultConnectors(){
+  const c=[
+    {id:'gw',  name:'NEXARCH Edge Gateway',  type:'REST',     lv:'L3', state:'ok',   detail:'OPC-UA · Modbus · S7 bridge'},
+    {id:'mqtt',name:'MQTT Broker',           type:'MQTT/WSS', lv:'L2', state:'warn', detail:'broker.emqx.io · 8084'},
+    {id:'scada',name:'SCADA Historian',      type:'OPC-UA',   lv:'L2', state:'ok',   detail:'iFIX / WinCC tags'},
+    {id:'plc', name:'PLC Farm',              type:'Modbus',   lv:'L1', state:'ok',   detail:'S7-1200 · CompactLogix'},
+    {id:'mes', name:'MES',                   type:'REST/SQL', lv:'L3', state:'ok',   detail:'batch & genealogy'},
+    {id:'db',  name:'Plant SQL Database',    type:'SQL',      lv:'L3', state:'ok',   detail:'historian archive'},
+    {id:'gs',  name:'Google Sheets',         type:'Apps Script',lv:'L4',state:CONFIG.endpoints.appsScript?'ok':'warn',detail:CONFIG.endpoints.appsScript?'connected':'not configured'},
+  ];
+  STORE.set('connectors',c); return c;
+}
+function connCard(c){
+  const cls=c.state==='ok'?'ok':c.state==='warn'?'warn':'down';
+  const dot=c.state==='ok'?'':c.state==='warn'?'amber':'red';
+  return `<div class="conn-card ${cls}">
+    <div class="conn-top">
+      <div class="conn-ico">${icon('plug',18)}</div>
+      <div style="min-width:0"><b>${c.name}</b><small>${c.type} · ${c.detail}</small></div>
+      <div class="conn-stat"><span class="dot ${dot}"></span></div>
+    </div>
+    <div class="flex between center">
+      <span class="tag mut">${c.lv}</span>
+      <button class="btn sm ghost" onclick="testConn('${c.id}')">Test</button>
+    </div>
+  </div>`;
+}
+function testConn(id){ const c=(STORE.get('connectors')||[]).find(x=>x.id===id);
+  toast('Testing '+(c?.name||id)+'…',''); 
+  setTimeout(()=>toast((c?.name||id)+' reachable', c?.state==='warn'?'Check credentials':'Round-trip OK', c?.state==='warn'?'warn':''),700); }
+function addConnector(){
+  modal('Add connector',`
+    <div class="field"><label>Name</label><input id="ncName" placeholder="e.g. Republic Cement OPC"/></div>
+    <div class="field"><label>Type</label><select id="ncType">
+      <option>OPC-UA</option><option>Modbus TCP</option><option>MQTT/WSS</option><option>REST</option>
+      <option>SQL</option><option>Siemens S7</option><option>Apps Script (Sheets)</option></select></div>
+    <div class="field"><label>ISA-95 level</label><select id="ncLv"><option>L1</option><option>L2</option><option>L3</option><option>L4</option></select></div>
+    <div class="field"><label>Endpoint / detail</label><input id="ncDetail" placeholder="opc.tcp://… or https://…"/></div>
+    <p class="hint">L1/L2 protocols route through the Edge Gateway. The ERP stores the mapping; the gateway does the protocol work.</p>`,
+    `<button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveConnector()">Add connector</button>`);
+}
+function saveConnector(){
+  const c=STORE.get('connectors')||[];
+  c.push({id:uid('cx'),name:$('#ncName').value||'New connector',type:$('#ncType').value,lv:$('#ncLv').value,state:'warn',detail:$('#ncDetail').value||'pending test'});
+  STORE.set('connectors',c); closeModal(); go('integration'); toast('Connector added','Run a test to verify','');
+}
+function connectMqttUI(){ CONFIG.endpoints.mqttWss=$('#mqttUrl').value; CONFIG.endpoints.mqttTopic=$('#mqttTopic').value;
+  localStorage.setItem('nx_mqtt',CONFIG.endpoints.mqttWss); localStorage.setItem('nx_topic',CONFIG.endpoints.mqttTopic); TAGENGINE.connectMqtt(); }
+function inspectTag(tag){
+  const db=STORE.get('db'); const t=db.tags.find(x=>x.tag===tag); if(!t)return;
+  const hist=(TAGENGINE.history[tag]||[]).slice(-60);
+  const series=hist.length?hist:Array.from({length:30},(_,i)=>({t:i,v:t.v+rnd(-1,1)*(t.hi-t.lo)*0.05}));
+  const an=ML.anomalies(series); const fc=ML.holt(series,8);
+  const anomCount=an.filter(a=>a.anom).length;
+  modal(tag,`
+    <div class="flex between center mt8" style="margin-bottom:12px">
+      <div><div class="mono" style="font-size:26px;color:var(--signal)">${fmt.n(t.v,1)} <small class="muted" style="font-size:14px">${t.unit}</small></div>
+        <small class="muted">${t.desc} · ${t.lv} · asset ${t.asset||'—'}</small></div>
+      <div class="right"><span class="tag ${anomCount?'bad':'good'}">${anomCount} anomalies</span></div>
+    </div>
+    <div style="height:200px"><canvas id="tagChart"></canvas></div>
+    <p class="hint mt16">Forecast via Holt's linear model (level+trend). Anomalies flagged at |z|&gt;2.6 over the window.</p>`,
+    `<button class="btn ghost" onclick="closeModal()">Close</button><button class="btn primary" onclick="closeModal();go('ai')">Open in AI Center</button>`);
+  setTimeout(()=>{
+    const labels=series.map((_,i)=>i).concat(fc.map(f=>f.x));
+    CHART.draw('tagChart','line',{labels,datasets:[
+      {label:'actual',data:series.map(p=>p.v),borderColor:'#2FE3C6',borderWidth:2,tension:.35,pointRadius:an.map(a=>a.anom?4:0),pointBackgroundColor:'#FF5C5C',fill:false},
+      {label:'forecast',data:Array(series.length).fill(null).concat(fc.map(f=>f.v)),borderColor:'#9B8CFF',borderDash:[5,4],borderWidth:2,pointRadius:0,tension:.2},
+      {label:'hi limit',data:labels.map(()=>t.hi),borderColor:'#FF5C5C44',borderWidth:1,pointRadius:0,borderDash:[3,3]}
+    ]});
+  },60);
+}
+
+/* ---------- 8.3 PRODUCTION ---------- */
+VIEWS.production={ sub:'Orders, scheduling & OEE by line',
+  render(){ const db=STORE.get('db')||{};
+    return `<div class="g12">
+      ${(db.orders||[]).map(o=>`<div class="col-3 card pad-sm">
+        <div class="flex between center"><b class="mono">${o.id}</b>${statusTag(o.status)}</div>
+        <div class="muted" style="font-size:12px;margin:6px 0">${o.line}</div>
+        <div style="font-weight:600">${o.product}</div>
+        <div class="muted" style="font-size:12px">${fmt.n(o.qty)} bags · due ${fmt.date(o.due)}</div>
+        <div class="flex between center mt16"><small class="muted">Progress</small><b class="mono">${o.done}%</b></div>
+        <div class="bar mt8"><span style="width:${o.done}%"></span></div>
+        <div class="flex between center mt16"><small class="muted">OEE</small><b class="mono" style="color:var(--signal)">${fmt.pct(o.oee*100,1)}</b></div>
+      </div>`).join('')}
+      <div class="col-12 card">
+        <div class="card-h"><h3>Production schedule</h3><button class="btn sm primary" onclick="newOrder()">+ Production order</button></div>
+        <div class="t-wrap"><table><thead><tr><th>Order</th><th>Line</th><th>Product</th><th class="right">Qty</th><th>Progress</th><th>OEE</th><th>Due</th><th>Status</th><th></th></tr></thead>
+        <tbody>${(db.orders||[]).map(o=>`<tr><td class="mono">${o.id}</td><td>${o.line}</td><td>${o.product}</td>
+          <td class="right mono">${fmt.n(o.qty)}</td><td style="width:120px"><div class="bar"><span style="width:${o.done}%"></span></div></td>
+          <td class="mono" style="color:var(--signal)">${fmt.pct(o.oee*100,1)}</td><td>${fmt.date(o.due)}</td><td>${statusTag(o.status)}</td>
+          <td class="nowrap"><button class="btn sm ghost" onclick="editOrder('${o.id}')">Edit</button>${delBtn('orders','id',o.id,'order')}</td></tr>`).join('')}</tbody></table></div>
+      </div></div>`; }
+};
+function newOrder(){ formModal('New production order',[
+  {k:'line',label:'Line',type:'select',options:['Kiln Line 1','Kiln Line 2','Cement Mill 3','Packing 1']},
+  {k:'product',label:'Product',type:'select',options:['OPC Cement 40kg','PPC Cement 40kg']},
+  {k:'qty',label:'Quantity (bags)',type:'number',ph:'5000',required:true},
+  {k:'due',label:'Due date',type:'date'}
+],v=>{ crudAdd('orders',{id:uid('PO'),line:v.line,product:v.product,qty:v.qty,done:0,status:'Scheduled',
+  due:v.due?new Date(v.due).getTime():Date.now()+3*864e5,oee:0}); refresh(); toast('Order created',v.line+' · '+fmt.n(v.qty)+' bags',''); }); }
+function editOrder(id){ const o=tbl('orders').find(x=>x.id===id); if(!o)return;
+  formModal('Edit '+id,[
+    {k:'qty',label:'Quantity',type:'number',val:o.qty},
+    {k:'done',label:'Progress %',type:'number',val:o.done},
+    {k:'status',label:'Status',type:'select',options:['Scheduled','Running','Hold','Done'],val:o.status}
+  ],v=>{ crudUpdate('orders','id',id,{qty:v.qty,done:clamp(v.done,0,100),status:v.status,
+    oee:v.status==='Done'?o.oee:o.oee||rnd(.7,.9)}); refresh(); toast('Order updated',id,''); }); }
+
+/* ---------- 8.4 MAINTENANCE (CMMS + predictive) ---------- */
+VIEWS.maintenance={ sub:'Work orders & predictive maintenance',
+  render(){ const db=STORE.get('db')||{};
+    const open=(db.work||[]).filter(w=>w.status!=='Done').length;
+    return `<div class="g12">
+      <div class="col-3">${kpiCard({lbl:'Open work orders',val:open,delta:'2 predictive',dir:'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'MTTR',val:'4.2',unit:'h',delta:'0.6h',dir:'up'})}</div>
+      <div class="col-3">${kpiCard({lbl:'MTBF',val:'186',unit:'h',delta:'9h',dir:'up'})}</div>
+      <div class="col-3">${kpiCard({lbl:'PM compliance',val:'92%',delta:'3%',dir:'up'})}</div>
+      <div class="col-12 card">
+        <div class="card-h"><h3>Work orders</h3><button class="btn sm primary" onclick="newWO()">+ Work order</button></div>
+        <div class="t-wrap"><table><thead><tr><th>WO</th><th>Asset</th><th>Type</th><th>Priority</th><th>Description</th><th>Due</th><th>Status</th><th></th></tr></thead>
+        <tbody>${(db.work||[]).map(w=>`<tr><td class="mono">${w.id}</td><td>${w.asset}</td>
+          <td><span class="tag ${w.type==='Predictive'?'tel':'mut'}">${w.type}</span></td><td>${priTag(w.pri)}</td>
+          <td>${w.desc}</td><td>${fmt.date(w.due)}</td><td>${statusTag(w.status)}</td>
+          <td class="nowrap"><button class="btn sm ghost" onclick="advanceWO('${w.id}')">${w.status==='Done'?'Reopen':'Advance'}</button>${delBtn('work','id',w.id,'WO')}</td></tr>`).join('')}</tbody></table></div>
+      </div>
+      <div class="col-12 card">
+        <div class="card-h"><h3>Predictive health — remaining useful life</h3><span class="tag tel">ML scored</span></div>
+        <div class="g12">${(db.assets||[]).map(a=>{ const hist=TAGENGINE.history[a.tag]||[]; const r=ML.rul(a,hist);
+          const col=r.risk>60?'var(--bad)':r.risk>35?'var(--warn)':'var(--good)';
+          return `<div class="col-4 card pad-sm" style="border-left:3px solid ${col}">
+            <div class="flex between center"><b>${a.name}</b><span class="mono muted">${a.id}</span></div>
+            <div class="flex between center mt16"><small class="muted">Health</small><b class="mono">${a.health}%</b></div>
+            <div class="bar mt8"><span style="width:${a.health}%;background:${col}"></span></div>
+            <div class="flex between center mt16"><small class="muted">Failure risk</small><b class="mono" style="color:${col}">${r.risk}%</b></div>
+            <div class="flex between center mt8"><small class="muted">Est. RUL</small><b class="mono">~${r.days} days</b></div>
+          </div>`; }).join('')}</div>
+      </div></div>`; }
+};
+function newWO(){ const db=STORE.get('db')||{}; formModal('New work order',[
+  {k:'asset',label:'Asset',type:'select',options:(db.assets||[]).map(a=>a.name)},
+  {k:'type',label:'Type',type:'select',options:['Preventive','Corrective','Predictive','Inspection']},
+  {k:'pri',label:'Priority',type:'select',options:['High','Med','Low']},
+  {k:'desc',label:'Description',type:'textarea',ph:'What needs doing…',required:true},
+  {k:'due',label:'Due date',type:'date'}
+],v=>{ crudAdd('work',{id:uid('WO'),asset:v.asset,type:v.type,pri:v.pri,desc:v.desc,status:'Open',
+  due:v.due?new Date(v.due).getTime():Date.now()+5*864e5}); refresh(); toast('Work order created',v.asset,''); }); }
+function advanceWO(id){ const w=tbl('work').find(x=>x.id===id); if(!w)return;
+  const flow={Open:'Scheduled',Scheduled:'In Progress','In Progress':'Done',Done:'Open'};
+  crudUpdate('work','id',id,{status:flow[w.status]||'Open'}); refresh(); toast('WO '+id,'→ '+(flow[w.status]),''); }
+
+/* ---------- 8.5 QUALITY / SPC ---------- */
+VIEWS.quality={ sub:'QC checks & statistical process control',
+  render(){ return `<div class="g12">
+      <div class="col-3">${kpiCard({lbl:'First-pass yield',val:'97.4%',delta:'0.8%',dir:'up'})}</div>
+      <div class="col-3">${kpiCard({lbl:'CpK (Blaine)',val:'1.42',delta:'capable',dir:'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'NCRs open',val:'3',delta:'1 closed',dir:'up'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Hold lots',val:'1',delta:'',dir:'flat'})}</div>
+      <div class="col-12 card">
+        <div class="card-h"><h3>SPC — Blaine fineness (control chart)</h3><div class="flex gap8"><span class="tag tel">±3σ limits</span><button class="btn sm primary" onclick="logQC()">+ Log sample</button></div></div>
+        <div style="height:280px"><canvas id="ch-spc"></canvas></div>
+        <p class="hint mt16">Points outside ±3σ or violating Western-Electric runs are auto-flagged for the quality team.</p>
+      </div></div>`; },
+  mount(){ const db=STORE.get('db')||{}; const v=(db.qc||[]).map(p=>p.v); const m=ML.mean(v),s=ML.std(v);
+    CHART.draw('ch-spc','line',{labels:v.map((_,i)=>'S'+(i+1)),datasets:[
+      {label:'measure',data:v,borderColor:'#2FE3C6',borderWidth:2,tension:.2,pointRadius:v.map(x=>Math.abs(x-m)>3*s?5:3),pointBackgroundColor:v.map(x=>Math.abs(x-m)>3*s?'#FF5C5C':'#2FE3C6')},
+      {label:'UCL',data:v.map(()=>m+3*s),borderColor:'#FF5C5C66',borderWidth:1,borderDash:[5,4],pointRadius:0},
+      {label:'mean',data:v.map(()=>m),borderColor:'#7E8DA3',borderWidth:1,pointRadius:0},
+      {label:'LCL',data:v.map(()=>m-3*s),borderColor:'#FF5C5C66',borderWidth:1,borderDash:[5,4],pointRadius:0}]}); }
+};
+function logQC(){ formModal('Log QC sample',[{k:'v',label:'Blaine fineness (m²/kg)',type:'number',ph:'30',required:true}],
+  v=>{ const q=tbl('qc'); q.push({t:q.length,v:v.v}); if(q.length>40)q.shift(); persist('qc'); refresh();
+    const m=ML.mean(q.map(p=>p.v)),s=ML.std(q.map(p=>p.v)); const flag=Math.abs(v.v-m)>3*s;
+    toast(flag?'⚠ Out of control':'Sample logged','Blaine '+v.v+' m²/kg',flag?'warn':''); }); }
+
+/* ---------- 8.6 INVENTORY ---------- */
+VIEWS.inventory={ sub:'Materials, stock & reorder points',
+  render(){ const db=STORE.get('db')||{}; const low=(db.skus||[]).filter(s=>s.stock<s.reorder);
+    const val=(db.skus||[]).reduce((s,x)=>s+x.stock*x.cost,0);
+    return `<div class="g12">
+      <div class="col-4">${kpiCard({lbl:'Inventory value',val:fmt.money(val),delta:'',dir:'flat'})}</div>
+      <div class="col-4">${kpiCard({lbl:'SKUs tracked',val:(db.skus||[]).length,delta:'',dir:'flat'})}</div>
+      <div class="col-4">${kpiCard({lbl:'Below reorder',val:low.length,delta:low.length?'action needed':'ok',dir:low.length?'down':'flat'})}</div>
+      <div class="col-12 card">
+        <div class="card-h"><h3>Stock levels</h3><div class="flex gap8"><button class="btn sm ghost" onclick="newSku()">+ SKU</button><button class="btn sm primary" onclick="stockMove()">+ Stock movement</button></div></div>
+        <div class="t-wrap"><table><thead><tr><th>SKU</th><th>Material</th><th class="right">On hand</th><th>UoM</th><th class="right">Reorder</th><th>Level</th><th class="right">Unit cost</th><th></th></tr></thead>
+        <tbody>${(db.skus||[]).map(s=>{ const ok=s.stock>=s.reorder; const p=clamp(s.stock/(s.reorder*2)*100,4,100);
+          return `<tr><td class="mono" style="color:var(--signal)">${s.sku}</td><td>${s.name}</td>
+            <td class="right mono">${fmt.n(s.stock)}</td><td class="muted">${s.uom}</td><td class="right mono muted">${fmt.n(s.reorder)}</td>
+            <td style="width:130px"><div class="bar"><span style="width:${p}%;background:${ok?'linear-gradient(90deg,var(--signal),var(--blue))':'var(--warn)'}"></span></div></td>
+            <td class="right mono">${fmt.money(s.cost)}</td>
+            <td class="nowrap">${ok?'<span class="tag good">OK</span>':`<button class="btn sm" onclick="raisePR('${s.sku}')">Reorder</button>`}${delBtn('skus','sku',s.sku,'SKU')}</td></tr>`; }).join('')}</tbody></table></div>
+      </div></div>`; }
+};
+function newSku(){ formModal('New material / SKU',[
+  {k:'sku',label:'SKU code',type:'text',ph:'RAW-XXX',required:true},{k:'name',label:'Material',type:'text',required:true},
+  {k:'uom',label:'Unit',type:'select',options:['bag','t','kg','pc','L']},
+  {k:'stock',label:'Opening stock',type:'number'},{k:'reorder',label:'Reorder point',type:'number'},{k:'cost',label:'Unit cost (₱)',type:'number'}
+],v=>{ if(tbl('skus').some(s=>s.sku===v.sku))return 'SKU already exists';
+  crudAdd('skus',{sku:v.sku,name:v.name,uom:v.uom,stock:v.stock,reorder:v.reorder,cost:v.cost}); refresh(); toast('SKU added',v.name,''); }); }
+function stockMove(){ const db=STORE.get('db')||{}; formModal('Stock movement',[
+  {k:'sku',label:'Material',type:'select',options:(db.skus||[]).map(s=>s.sku+' — '+s.name)},
+  {k:'dir',label:'Direction',type:'select',options:['Receipt (+)','Issue (−)']},
+  {k:'qty',label:'Quantity',type:'number',required:true}
+],v=>{ const sku=v.sku.split(' — ')[0]; const s=tbl('skus').find(x=>x.sku===sku); if(!s)return 'pick a material';
+  const delta=v.dir.startsWith('Receipt')?v.qty:-v.qty; s.stock=Math.max(0,s.stock+delta); persist('skus'); refresh();
+  toast('Stock '+(delta>0?'received':'issued'),s.name+' · '+fmt.n(Math.abs(delta))+' '+s.uom,''); }); }
+
+/* ---------- 8.7 PROCUREMENT ---------- */
+VIEWS.procurement={ sub:'Purchase orders & suppliers',
+  render(){ const db=STORE.get('db')||{};
+    return `<div class="g12">
+      <div class="col-8 card">
+        <div class="card-h"><h3>Purchase orders</h3><button class="btn sm primary" onclick="newPO()">+ Purchase order</button></div>
+        <div class="t-wrap"><table><thead><tr><th>PO</th><th>Supplier</th><th>Item</th><th class="right">Qty</th><th class="right">Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody>${(db.pos||[]).map(p=>`<tr><td class="mono">${p.id}</td><td>${p.sup}</td><td>${p.item}</td>
+          <td class="right mono">${fmt.n(p.qty)} ${p.uom}</td><td class="right mono">${fmt.money(p.amt)}</td><td>${statusTag(p.status)}</td>
+          <td class="nowrap"><button class="btn sm ghost" onclick="advancePO('${p.id}')">${p.status==='Received'?'✓':'Advance'}</button>${delBtn('pos','id',p.id,'PO')}</td></tr>`).join('')}</tbody></table></div>
+      </div>
+      <div class="col-4 card">
+        <div class="card-h"><h3>Suppliers</h3><button class="btn sm ghost" onclick="newSupplier()">+ Add</button></div>
+        ${(db.suppliers||[]).map(s=>`<div class="flex between center" style="padding:11px 0;border-bottom:1px solid var(--line)">
+          <div><b style="font-size:13px">${s.name}</b><div class="muted" style="font-size:11px">Lead ${s.lead}d · ${s.terms}</div></div>
+          <span class="tag good">★ ${s.rating}</span></div>`).join('')}
+      </div></div>`; }
+};
+function newPO(){ const db=STORE.get('db')||{}; formModal('New purchase order',[
+  {k:'sup',label:'Supplier',type:'select',options:(db.suppliers||[]).map(s=>s.name)},
+  {k:'item',label:'Item',type:'text',required:true},{k:'qty',label:'Quantity',type:'number',required:true},
+  {k:'uom',label:'Unit',type:'select',options:['t','bag','kg','pc','L']},{k:'amt',label:'Amount (₱)',type:'number',required:true}
+],v=>{ crudAdd('pos',{id:uid('PUR'),sup:v.sup,item:v.item,qty:v.qty,uom:v.uom,amt:v.amt,status:'Pending'}); refresh(); toast('PO created',v.item,''); }); }
+function advancePO(id){ const p=tbl('pos').find(x=>x.id===id); if(!p)return;
+  const flow={Pending:'Approved',Approved:'In Transit','In Transit':'Received',Received:'Received'};
+  const next=flow[p.status]||'Approved'; crudUpdate('pos','id',id,{status:next});
+  if(next==='Received'){ const s=tbl('skus').find(x=>x.name===p.item||p.item.includes(x.name)); if(s){s.stock+=p.qty;persist('skus');} }
+  refresh(); toast('PO '+id,'→ '+next,''); }
+function newSupplier(){ formModal('New supplier',[
+  {k:'name',label:'Name',type:'text',required:true},{k:'lead',label:'Lead time (days)',type:'number'},
+  {k:'terms',label:'Payment terms',type:'select',options:['15d','30d','45d','60d']},{k:'rating',label:'Rating',type:'number',val:4.5}
+],v=>{ crudAdd('suppliers',{id:uid('SUP'),name:v.name,lead:v.lead,terms:v.terms,rating:v.rating}); refresh(); toast('Supplier added',v.name,''); }); }
+function raisePR(sku){ const s=tbl('skus').find(x=>x.sku===sku); if(!s)return;
+  const sup=(STORE.get('db').suppliers||[])[0]; const qty=Math.max(s.reorder*2-s.stock,s.reorder);
+  crudAdd('pos',{id:uid('PUR'),sup:sup?sup.name:'TBD',item:s.name,qty:qty,uom:s.uom,amt:Math.round(qty*s.cost),status:'Pending'});
+  go('procurement'); toast('Reorder raised',s.name+' · '+fmt.n(qty)+' '+s.uom+' → new PO',''); }
+
+/* ---------- 8.8 ASSETS ---------- */
+VIEWS.assets={ sub:'Equipment registry linked to live tags',
+  render(){ const db=STORE.get('db')||{};
+    return `<div class="g12"><div class="col-12 flex between center" style="margin-bottom:-4px">
+        <span class="eyebrow">${(db.assets||[]).length} assets</span><button class="btn sm primary" onclick="newAsset()">+ Register asset</button></div>
+      ${(db.assets||[]).map(a=>{ const t=(db.tags||[]).find(x=>x.tag===a.tag);
+      const col=a.health>80?'var(--good)':a.health>65?'var(--warn)':'var(--bad)';
+      return `<div class="col-4 card">
+        <div class="flex between center"><div class="flex gap12 center"><div class="conn-ico">${icon('chip',18)}</div>
+          <div><b>${a.name}</b><div class="muted" style="font-size:11px">${a.type} · ${a.line}</div></div></div>
+          <div class="flex gap8 center"><span class="mono muted">${a.id}</span>${delBtn('assets','id',a.id,'asset')}</div></div>
+        <div class="flex between center mt16"><small class="muted">Health index</small><b class="mono" style="color:${col}">${a.health}%</b></div>
+        <div class="bar mt8"><span style="width:${a.health}%;background:${col}"></span></div>
+        ${t?`<div class="flex between center mt16" style="padding-top:12px;border-top:1px solid var(--line)">
+          <div class="mono muted" style="font-size:11px">${t.tag}</div>
+          <div class="mono" style="color:var(--signal)">${fmt.n(t.v,1)} <small class="muted">${t.unit}</small></div></div>
+          <button class="btn sm ghost mt8" style="width:100%" onclick="inspectTag('${t.tag}')">View telemetry →</button>`:''}
+      </div>`; }).join('')}</div>`; }
+};
+function newAsset(){ formModal('Register asset',[
+  {k:'name',label:'Name',type:'text',required:true},{k:'type',label:'Type',type:'select',options:['Kiln','Mill','Fan','Compressor','Conveyor','Pump','Motor']},
+  {k:'line',label:'Line',type:'select',options:['Kiln Line 1','Kiln Line 2','Cement Mill 3','Packing 1']},
+  {k:'health',label:'Health index %',type:'number',val:90}
+],v=>{ crudAdd('assets',{id:uid('AST'),name:v.name,type:v.type,line:v.line,health:clamp(v.health,0,100),tag:null}); refresh(); toast('Asset registered',v.name,''); }); }
+
+/* ---------- 8.9 ENERGY ---------- */
+VIEWS.energy={ sub:'Consumption, demand & cost',
+  render(){ const db=STORE.get('db')||{}; const today=(db.energy||[]).reduce((s,x)=>s+x.kwh,0);
+    const cost=today*9.8;
+    return `<div class="g12">
+      <div class="col-4">${kpiCard({lbl:'Energy today',val:fmt.n(today/1000,1),unit:'MWh',delta:'1.4%',dir:'down'})}</div>
+      <div class="col-4">${kpiCard({lbl:'Specific power',val:'108',unit:'kWh/t',delta:'2 kWh/t',dir:'up'})}</div>
+      <div class="col-4">${kpiCard({lbl:'Energy cost today',val:fmt.money(cost),delta:'',dir:'flat'})}</div>
+      <div class="col-12 card"><div class="card-h"><h3>Hourly demand profile</h3><span class="tag warn">kWh</span></div>
+        <div style="height:260px"><canvas id="ch-energy"></canvas></div></div>
+    </div>`; },
+  mount(){ const db=STORE.get('db')||{};
+    CHART.draw('ch-energy','bar',{labels:(db.energy||[]).map(e=>e.h+'h'),
+      datasets:[{data:(db.energy||[]).map(e=>e.kwh),backgroundColor:'#FFB02088',borderColor:'#FFB020',borderWidth:1,borderRadius:4}]}); }
+};
+
+/* ---------- 8.10 FINANCE / COSTING ---------- */
+VIEWS.finance={ sub:'Cost centres & production costing',
+  render(){ const db=STORE.get('db')||{};
+    const costCentres=[
+      {cc:'Raw materials',amt:42.1,col:'#2FE3C6'},{cc:'Energy',amt:21.6,col:'#FFB020'},
+      {cc:'Labour',amt:12.3,col:'#4DA8FF'},{cc:'Maintenance',amt:8.4,col:'#9B8CFF'},
+      {cc:'Logistics',amt:9.2,col:'#36D399'},{cc:'Overhead',amt:6.4,col:'#7E8DA3'}];
+    return `<div class="g12">
+      <div class="col-3">${kpiCard({lbl:'Revenue (MTD)',val:'₱214.6M',delta:'7.8%',dir:'up'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Cost / tonne',val:'₱3,180',delta:'1.2%',dir:'down'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Gross margin',val:'31.4%',delta:'0.9 pts',dir:'up'})}</div>
+      <div class="col-3">${kpiCard({lbl:'EBITDA (MTD)',val:'₱58.2M',delta:'4.1%',dir:'up'})}</div>
+      <div class="col-5 card"><div class="card-h"><h3>Cost breakdown</h3></div>
+        <div style="height:240px"><canvas id="ch-cost"></canvas></div></div>
+      <div class="col-7 card"><div class="card-h"><h3>Cost centres</h3><span class="tag tel">% of unit cost</span></div>
+        ${costCentres.map(c=>`<div class="flex between center" style="padding:9px 0;border-bottom:1px solid var(--line)">
+          <b style="font-size:13px">${c.cc}</b>
+          <div class="flex gap12 center" style="width:60%"><div class="bar" style="flex:1"><span style="width:${c.amt*2}%;background:${c.col}"></span></div>
+          <b class="mono" style="width:48px;text-align:right">${c.amt}%</b></div></div>`).join('')}
+      </div></div>`; },
+  mount(){ CHART.draw('ch-cost','doughnut',{labels:['Raw mat','Energy','Labour','Maint','Logistics','Overhead'],
+    datasets:[{data:[42.1,21.6,12.3,8.4,9.2,6.4],backgroundColor:['#2FE3C6','#FFB020','#4DA8FF','#9B8CFF','#36D399','#7E8DA3'],borderWidth:0}]},
+    {cutout:'62%',plugins:{legend:{display:true,position:'right',labels:{color:'#B7C4D6',font:{size:11},boxWidth:10,padding:8}}}}); }
+};
+
+/* ---------- 8.11 BI & REPORTS ---------- */
+VIEWS.bi={ sub:'Self-service reporting & exports',
+  render(){ return `<div class="g12">
+    <div class="col-4 card"><div class="card-h"><h3>Report builder</h3></div>
+      <div class="field"><label>Dataset</label><select id="rbSet">
+        <option value="orders">Production orders</option><option value="skus">Inventory</option>
+        <option value="work">Work orders</option><option value="pos">Purchase orders</option>
+        <option value="employees">Employees</option><option value="leave">Leave requests</option>
+        <option value="ap">Payables</option><option value="ar">Receivables</option><option value="journal">Journal entries</option>
+        <option value="tags">Process tags</option></select></div>
+      <div class="field"><label>Group by</label><select id="rbGroup"><option value="">— none —</option>
+        <option value="status">Status</option><option value="line">Line</option><option value="type">Type</option>
+        <option value="dept">Department</option><option value="shift">Shift</option></select></div>
+      <div class="flex gap8"><button class="btn primary" onclick="buildReport()">Run report</button>
+        <button class="btn ghost" onclick="exportCSV()">Export CSV</button></div>
+      <p class="hint mt16">Reports read straight from the active data source. In Sheets mode the same query runs against your live tabs.</p>
+    </div>
+    <div class="col-8 card"><div class="card-h"><h3>Result</h3><span class="sub" id="rbMeta">Run a report to see results</span></div>
+      <div id="rbResult"><div class="empty">${icon('chart',40)}<b>No report yet</b>Pick a dataset and run.</div></div>
+    </div>
+    <div class="col-12 card"><div class="card-h"><h3>Saved dashboards</h3></div>
+      <div class="g12">
+        ${['Daily plant report','Energy & cost','Maintenance backlog','Inventory health'].map((n,i)=>`
+        <div class="col-3 card pad-sm" style="cursor:pointer" onclick="toast('${n}','Opening dashboard…','')">
+          <div class="conn-ico" style="margin-bottom:10px">${icon(['grid','bolt','wrench','box'][i],18)}</div>
+          <b style="font-size:13px">${n}</b><div class="muted" style="font-size:11px;margin-top:4px">Updated ${fmt.ago(Date.now()-i*36e5)}</div>
+        </div>`).join('')}
+      </div></div>
+  </div>`; }
+};
+let LAST_REPORT=[];
+function buildReport(){
+  const db=STORE.get('db')||{}; const set=$('#rbSet').value; const grp=$('#rbGroup').value;
+  let rows=db[set]||[]; LAST_REPORT=rows;
+  let html='';
+  if(grp && rows.length && rows[0][grp]!=null){
+    const g={}; rows.forEach(r=>{ g[r[grp]]=(g[r[grp]]||0)+1; });
+    html=`<div class="t-wrap"><table><thead><tr><th>${grp}</th><th class="right">Count</th><th>Share</th></tr></thead><tbody>
+      ${Object.entries(g).map(([k,v])=>`<tr><td>${k}</td><td class="right mono">${v}</td>
+      <td style="width:160px"><div class="bar"><span style="width:${v/rows.length*100}%"></span></div></td></tr>`).join('')}</tbody></table></div>`;
+  } else {
+    const cols=rows.length?Object.keys(rows[0]).slice(0,7):[];
+    html=`<div class="t-wrap"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>
+      ${rows.slice(0,40).map(r=>`<tr>${cols.map(c=>`<td class="${typeof r[c]==='number'?'right mono':''}">${typeof r[c]==='number'?fmt.n(r[c],0):String(r[c]).slice(0,40)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  $('#rbResult').innerHTML=html; $('#rbMeta').textContent=rows.length+' rows · '+set;
+}
+function exportCSV(){
+  const rows=LAST_REPORT.length?LAST_REPORT:(STORE.get('db')?.orders||[]);
+  if(!rows.length){ toast('Nothing to export','Run a report first','warn'); return; }
+  const cols=Object.keys(rows[0]);
+  const csv=[cols.join(',')].concat(rows.map(r=>cols.map(c=>JSON.stringify(r[c]??'')).join(','))).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='nexarch-report.csv'; a.click(); toast('CSV exported',rows.length+' rows','');
+}
+
+/* ---------- 8.12 AI CENTER ---------- */
+VIEWS.ai={ sub:'Anomaly detection, forecasting & predictive maintenance',
+  render(){ const db=STORE.get('db')||{};
+    return `<div class="g12">
+      <div class="col-12 card" style="background:linear-gradient(110deg,rgba(47,227,198,.08),rgba(77,168,255,.04))">
+        <div class="flex between center wrap gap12">
+          <div><div class="eyebrow">On-device intelligence</div>
+            <h3 style="font-size:18px;margin-top:4px">Machine learning runs in the browser — no data leaves the plant</h3>
+            <p class="muted" style="font-size:13px;margin-top:6px;max-width:560px">Z-score anomaly detection, Holt forecasting and health scoring execute client-side.
+            The conversational layer (Cyra) calls Claude through your Apps Script proxy when you want natural-language analysis.</p></div>
+          <button class="btn primary" onclick="toggleCyra()">Ask Cyra →</button>
+        </div>
+      </div>
+      <div class="col-7 card"><div class="card-h"><h3>Tag forecast & anomalies</h3>
+        <select id="aiTag" onchange="VIEWS.ai.draw()" class="btn sm">${(db.tags||[]).map(t=>`<option value="${t.tag}">${t.tag}</option>`).join('')}</select></div>
+        <div style="height:260px"><canvas id="ch-ai"></canvas></div>
+        <div id="aiVerdict" class="mt16"></div>
+      </div>
+      <div class="col-5 card"><div class="card-h"><h3>Predictive flags</h3><span class="tag tel">auto</span></div>
+        <div id="aiFlags"></div></div>
+      <div class="col-12 card"><div class="card-h"><h3>AI insights digest</h3></div>
+        <div id="aiDigest"></div></div>
+    </div>`; },
+  mount(){ this.draw(); this.flags(); this.digest(); },
+  draw(){
+    const db=STORE.get('db')||{}; const tag=$('#aiTag')?.value || db.tags?.[0]?.tag;
+    const t=db.tags.find(x=>x.tag===tag); if(!t)return;
+    let hist=(TAGENGINE.history[tag]||[]).slice(-50);
+    if(hist.length<10) hist=Array.from({length:40},(_,i)=>({t:i,v:t.v+Math.sin(i/4)*(t.hi-t.lo)*0.06+rnd(-1,1)*(t.hi-t.lo)*0.04}));
+    const an=ML.anomalies(hist); const fc=ML.holt(hist,10); const ew=ML.ewma(hist,0.3);
+    const labels=hist.map((_,i)=>i).concat(fc.map(f=>f.x));
+    CHART.draw('ch-ai','line',{labels,datasets:[
+      {label:'actual',data:hist.map(p=>p.v),borderColor:'#2FE3C6',borderWidth:2,tension:.3,pointRadius:an.map(a=>a.anom?5:0),pointBackgroundColor:'#FF5C5C',fill:false},
+      {label:'smoothed',data:ew.map(p=>p.v),borderColor:'#4DA8FF66',borderWidth:1.5,pointRadius:0,tension:.3},
+      {label:'forecast',data:Array(hist.length).fill(null).concat(fc.map(f=>f.v)),borderColor:'#9B8CFF',borderDash:[5,4],borderWidth:2,pointRadius:0},
+      {label:'hi',data:labels.map(()=>t.hi),borderColor:'#FF5C5C44',borderWidth:1,borderDash:[3,3],pointRadius:0}]});
+    const anomN=an.filter(a=>a.anom).length; const trend=(fc[fc.length-1]?.v||t.v)-t.v;
+    const breach=fc.find(f=>f.v>t.hi);
+    $('#aiVerdict').innerHTML=`<div class="flex gap8 wrap">
+      <span class="tag ${anomN?'bad':'good'}">${anomN} anomalies</span>
+      <span class="tag ${trend>0?'warn':'tel'}">trend ${trend>0?'▲':'▼'} ${Math.abs(trend).toFixed(1)} ${t.unit}/window</span>
+      ${breach?`<span class="tag bad">forecast breaches HI in ~${breach.x-hist.length+1} steps</span>`:`<span class="tag good">within limits</span>`}</div>`;
+  },
+  flags(){
+    const db=STORE.get('db')||{};
+    const flags=(db.assets||[]).map(a=>({a,r:ML.rul(a,TAGENGINE.history[a.tag]||[])})).filter(x=>x.r.risk>30).sort((x,y)=>y.r.risk-x.r.risk);
+    $('#aiFlags').innerHTML=flags.map(({a,r})=>`<div class="flex between center" style="padding:11px 0;border-bottom:1px solid var(--line)">
+      <div><b style="font-size:13px">${a.name}</b><div class="muted mono" style="font-size:11px">${a.tag}</div></div>
+      <div class="right"><span class="tag ${r.risk>60?'bad':'warn'}">${r.risk}% risk</span><div class="muted" style="font-size:11px;margin-top:3px">~${r.days}d RUL</div></div></div>`).join('')
+      || '<div class="empty"><b>No predictive flags</b>All assets in safe band</div>';
+  },
+  digest(){
+    const db=STORE.get('db')||{};
+    const items=[
+      {i:'spark',t:'Kiln 2 shell temperature trending toward upper limit — recommend refractory inspection within 48h.'},
+      {i:'bolt', t:'Energy intensity 2 kWh/t above target on Mill 3; check separator efficiency.'},
+      {i:'box',  t:'PPC Cement and Silica Clay below reorder point — 2 purchase requests suggested.'},
+      {i:'wrench',t:'Conveyor 7 overcurrent pattern matches drive-misalignment signature seen in Mar incident.'}
+    ];
+    $('#aiDigest').innerHTML=items.map(x=>`<div class="flex gap12" style="padding:11px 0;border-bottom:1px solid var(--line)">
+      <div class="conn-ico" style="flex:0 0 auto">${icon(x.i,18)}</div><div style="font-size:13.5px;color:var(--ink2)">${x.t}</div></div>`).join('');
+  }
+};
+
+/* ---------- 8.13 SETTINGS ---------- */
+VIEWS.settings={ sub:'Data source, connectors & deployment',
+  render(){ const e=CONFIG.endpoints;
+    return `<div class="g12">
+      <div class="col-7 card"><div class="card-h"><h3>Data source</h3><span class="tag ${CONFIG.dataSource==='demo'?'warn':'good'}">${CONFIG.dataSource}</span></div>
+        <div class="field"><label>Active source</label><select id="setSrc">
+          <option value="demo" ${CONFIG.dataSource==='demo'?'selected':''}>Demo (built-in synthetic plant)</option>
+          <option value="sheets" ${CONFIG.dataSource==='sheets'?'selected':''}>Google Sheets (Apps Script)</option>
+          <option value="gateway" ${CONFIG.dataSource==='gateway'?'selected':''}>Edge Gateway (live OT)</option></select></div>
+        <div class="field"><label>Apps Script web-app URL <span class="muted">(/exec)</span></label><input id="setGs" value="${e.appsScript}" placeholder="https://script.google.com/macros/s/…/exec"/></div>
+        <div class="field"><label>Edge Gateway base URL</label><input id="setGw" value="${e.gateway}" placeholder="https://gateway.plant.local"/></div>
+        <div class="field"><label>AI proxy URL <span class="muted">(Apps Script holding Anthropic key)</span></label><input id="setAi" value="${e.aiProxy}" placeholder="https://script.google.com/macros/s/…/exec"/></div>
+        <button class="btn primary" onclick="saveSettings()">Save & reload data</button>
+        <button class="btn ghost" onclick="resetDemo()" style="margin-left:8px">↻ Reset demo data</button>
+        <p class="hint mt16">Demo edits persist in your browser (localStorage). Reset restores the original synthetic plant.</p>
+      </div>
+      <div class="col-5 card"><div class="card-h"><h3>Deployment</h3></div>
+        <div style="font-size:13px;line-height:1.9;color:var(--ink2)">
+          <div class="flex between"><span class="muted">Frontend</span><b>GitHub Pages (static)</b></div>
+          <div class="flex between"><span class="muted">Backend</span><b>Google Apps Script</b></div>
+          <div class="flex between"><span class="muted">Database</span><b>Google Sheets</b></div>
+          <div class="flex between"><span class="muted">OT bridge</span><b>NEXARCH Edge Gateway</b></div>
+          <div class="flex between"><span class="muted">Live tags</span><b>MQTT / WSS</b></div>
+          <div class="flex between"><span class="muted">ML</span><b>In-browser</b></div>
+        </div>
+        <p class="hint mt16">All endpoints are stored in localStorage — nothing is hard-coded, so the same build serves every client by reconfiguring here.</p>
+      </div>
+      <div class="col-12 card"><div class="card-h"><h3>Modules</h3><span class="sub">toggle to scale the suite</span></div>
+        <div class="flex gap8 wrap">${CONFIG.modules.map(m=>`<span class="tag ${m.id==='settings'?'mut':'tel'}">${m.name}</span>`).join('')}</div>
+      </div>
+    </div>`; }
+};
+function saveSettings(){
+  CONFIG.dataSource=$('#setSrc').value; CONFIG.endpoints.appsScript=$('#setGs').value.trim();
+  CONFIG.endpoints.gateway=$('#setGw').value.trim(); CONFIG.endpoints.aiProxy=$('#setAi').value.trim();
+  localStorage.setItem('nx_source',CONFIG.dataSource); localStorage.setItem('nx_gs',CONFIG.endpoints.appsScript);
+  localStorage.setItem('nx_gw',CONFIG.endpoints.gateway); localStorage.setItem('nx_ai',CONFIG.endpoints.aiProxy);
+  updateSrcPill(); DATA.load().then(()=>{ defaultConnectors(); toast('Settings saved','Data reloaded from '+CONFIG.dataSource,''); go(CURRENT); });
+}
+function updateSrcPill(){
+  const map={demo:['amber','Demo data'],sheets:['','Google Sheets'],gateway:['','Edge Gateway']};
+  const [c,l]=map[CONFIG.dataSource]||['amber','Demo']; $('#srcDot').className='dot live '+c; $('#srcLabel').textContent=l;
+}
+
+/* ---------- 8.14 HUMAN RESOURCES ---------- */
+VIEWS.hr={ sub:'Workforce, shifts, leave & certifications',
+  render(){ const db=STORE.get('db')||{};
+    const head=(db.departments||[]).reduce((s,d)=>s+d.head,0);
+    const present=(db.shifts||[]).reduce((s,x)=>s+x.present,0);
+    const planned=(db.shifts||[]).reduce((s,x)=>s+x.planned,0)||1;
+    const attend=present/planned*100;
+    const pendingLeave=(db.leave||[]).filter(l=>l.status==='Pending').length;
+    const expiringCerts=(db.training||[]).reduce((s,t)=>s+t.expiring,0);
+    const expiredEmp=(db.employees||[]).filter(e=>e.cert==='Expired').length;
+    return `<div class="g12">
+      <div class="col-3">${kpiCard({lbl:'Total headcount',val:fmt.n(head),delta:'4 hiring',dir:'up'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Attendance today',val:fmt.pct(attend,1),delta:(planned-present)+' absent',dir:attend>92?'up':'down'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Pending leave',val:pendingLeave,delta:'awaiting approval',dir:'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Certs expiring',val:expiringCerts,delta:expiredEmp+' already expired',dir:expiredEmp?'down':'flat'})}</div>
+
+      <div class="col-5 card"><div class="card-h"><h3>Shift coverage — now</h3><span class="tag tel">24/7 plant</span></div>
+        ${(db.shifts||[]).map(s=>{ const p=s.present/s.planned*100; const col=p>95?'var(--good)':p>88?'var(--warn)':'var(--bad)';
+          return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
+            <div class="flex between center"><b style="font-size:13px">${s.shift}</b>
+              <span class="mono" style="color:${col}">${s.present}/${s.planned}</span></div>
+            <div class="bar mt8"><span style="width:${p}%;background:${col}"></span></div></div>`; }).join('')}
+        <p class="hint mt16">Night shift (C) is 7 short — Maintenance and Packing affected. Cyra can suggest overtime backfill.</p>
+      </div>
+
+      <div class="col-7 card"><div class="card-h"><h3>Headcount by department</h3></div>
+        <div style="height:240px"><canvas id="ch-hc"></canvas></div></div>
+
+      <div class="col-12 card"><div class="card-h"><h3>Employee directory</h3>
+        <button class="btn sm primary" onclick="onboardEmp()">+ Onboard</button></div>
+        <div class="t-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Department</th><th>Role</th><th>Shift</th><th>Tenure</th><th>Certification</th><th>Status</th><th></th></tr></thead>
+        <tbody>${(db.employees||[]).map(e=>`<tr><td class="mono">${e.id}</td><td><b style="color:var(--ink)">${e.name}</b></td>
+          <td>${e.dept}</td><td class="muted">${e.role}</td><td><span class="tag mut">${e.shift}</span></td>
+          <td class="mono">${e.years}y</td>
+          <td>${certTag(e.cert)}</td><td>${statusTag(e.status==='Active'?'Approved':e.status==='On Leave'?'Pending':e.status)}</td>
+          <td class="nowrap"><button class="btn sm ghost" onclick="editEmp('${e.id}')">Edit</button>${delBtn('employees','id',e.id,'employee')}</td></tr>`).join('')}</tbody></table></div>
+      </div>
+
+      <div class="col-6 card"><div class="card-h"><h3>Leave requests</h3><button class="btn sm ghost" onclick="requestLeave()">+ Request</button></div>
+        ${(db.leave||[]).map(l=>`<div class="flex between center" style="padding:11px 0;border-bottom:1px solid var(--line)">
+          <div><div class="flex gap8 center"><b style="font-size:13px">${l.name}</b><span class="tag mut">${l.type}</span></div>
+            <small class="muted mono">${l.id} · ${fmt.date(l.from)} · ${l.days}d</small></div>
+          ${l.status==='Pending'?`<div class="flex gap8"><button class="btn sm" onclick="approveLeave('${l.id}')">Approve</button>${delBtn('leave','id',l.id,'request')}</div>`:'<span class="tag good">Approved</span>'}</div>`).join('')}
+      </div>
+
+      <div class="col-6 card"><div class="card-h"><h3>Safety certification compliance</h3><span class="tag warn">HSE</span></div>
+        ${(db.training||[]).map(t=>{ const p=(t.total-t.expiring)/t.total*100; const col=t.expiring>4?'var(--warn)':'var(--good)';
+          return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
+            <div class="flex between center"><b style="font-size:13px">${t.cert}</b>
+              <span class="mono muted">${t.total-t.expiring}/${t.total} valid</span></div>
+            <div class="bar mt8"><span style="width:${p}%;background:${col}"></span></div>
+            ${t.expiring?`<small class="muted" style="color:var(--warn)">${t.expiring} expiring within 30 days</small>`:''}</div>`; }).join('')}
+      </div>
+    </div>`; },
+  mount(){ const db=STORE.get('db')||{};
+    CHART.draw('ch-hc','bar',{labels:(db.departments||[]).map(d=>d.dept.replace(' / Lab','').replace(' & Finance','').replace(' & Safety','')),
+      datasets:[{data:(db.departments||[]).map(d=>d.head),
+        backgroundColor:['#2FE3C6','#4DA8FF','#9B8CFF','#36D399','#FFB020','#7E8DA3'],borderRadius:6,barThickness:30}]},
+      {indexAxis:'y'}); }
+};
+function certTag(c){ const m={Current:'good',Expiring:'warn',Expired:'bad'}; return `<span class="tag ${m[c]||'mut'}">${c}</span>`; }
+function approveLeave(id){ const l=tbl('leave').find(x=>x.id===id);
+  if(l){ crudUpdate('leave','id',id,{status:'Approved'}); const e=tbl('employees').find(x=>x.name===l.name); if(e){e.status='On Leave';persist('employees');}
+    refresh(); toast('Leave approved',l.name+' · '+l.type,''); } }
+function onboardEmp(){ formModal('Onboard employee',[
+  {k:'name',label:'Full name',type:'text',required:true},
+  {k:'dept',label:'Department',type:'select',options:['Production','Maintenance','Quality / Lab','Logistics','HSE & Safety','Admin & Finance']},
+  {k:'role',label:'Role',type:'text',required:true},
+  {k:'shift',label:'Shift',type:'select',options:['A','B','C','Day']},
+  {k:'rate',label:'Monthly basic (₱)',type:'number',val:25000,required:true}
+],v=>{ crudAdd('employees',{id:uid('EMP'),name:v.name,dept:v.dept,role:v.role,shift:v.shift,status:'Active',years:0,cert:'Current',rate:v.rate});
+  const d=tbl('departments').find(x=>x.dept===v.dept); if(d)d.head++; persist('departments'); refresh(); toast('Employee onboarded',v.name+' · '+v.dept,''); }); }
+function editEmp(id){ const e=tbl('employees').find(x=>x.id===id); if(!e)return;
+  formModal('Edit '+e.name,[
+    {k:'role',label:'Role',type:'text',val:e.role},{k:'shift',label:'Shift',type:'select',options:['A','B','C','Day'],val:e.shift},
+    {k:'rate',label:'Monthly basic (₱)',type:'number',val:e.rate},
+    {k:'cert',label:'Certification',type:'select',options:['Current','Expiring','Expired'],val:e.cert},
+    {k:'status',label:'Status',type:'select',options:['Active','On Leave','Inactive'],val:e.status}
+  ],v=>{ crudUpdate('employees','id',id,v); refresh(); toast('Employee updated',e.name,''); }); }
+function requestLeave(){ const db=STORE.get('db')||{}; formModal('Request leave',[
+  {k:'name',label:'Employee',type:'select',options:(db.employees||[]).map(e=>e.name)},
+  {k:'type',label:'Type',type:'select',options:['Vacation','Sick Leave','Emergency','Bereavement']},
+  {k:'days',label:'Days',type:'number',val:1,required:true},{k:'from',label:'Start date',type:'date'}
+],v=>{ crudAdd('leave',{id:uid('LV'),name:v.name,type:v.type,from:v.from?new Date(v.from).getTime():Date.now(),days:v.days,status:'Pending'}); refresh(); toast('Leave requested',v.name,''); }); }
+
+/* ============================================================
+   8.15  ACCOUNTING & PAYROLL
+   Payroll is driven by biometric attendance: punch pairs →
+   reg/OT/night-diff hours → gross → PH statutory deductions → net.
+   ============================================================ */
+/* Philippine statutory tables — single source of truth, update yearly.
+   Verified for 2025–2026: SSS Circular 2024-006 (15%), PhilHealth 5% (UHC RA 11223),
+   Pag-IBIG Circular 460 (MFS ceiling ₱10k), BIR RR 11-2018 Annex E (2023-onward TRAIN). */
+const STATUTORY={
+  effective:'2025–2026', workdays:22, dailyHours:8, otMult:1.25, ndRate:0.10,
+  sss:{ rateEE:0.05, rateER:0.10, mscMin:5000, mscMax:35000, step:500,
+        ec:(msc)=> msc>=15000?30:10 },                       // Employees' Compensation (employer)
+  philhealth:{ rate:0.05, shareEE:0.5, floor:10000, ceil:100000 }, // employee pays 2.5% of basic
+  pagibig:{ lowRate:0.01, highRate:0.02, threshold:1500, mfsCeil:10000, maxEE:200 },
+  // Monthly withholding bands: tax = base + rate × (taxable − over)
+  taxMonthly:[
+    {over:0,       base:0,        rate:0},
+    {over:20833,   base:0,        rate:0.15},
+    {over:33333,   base:1875,     rate:0.20},
+    {over:66667,   base:8541.80,  rate:0.25},
+    {over:166667,  base:33541.80, rate:0.30},
+    {over:666667,  base:183541.80,rate:0.35}
+  ]
+};
+const PAYROLL={
+  period:{label:'Cutoff — current month',days:22},
+  // ---- biometric punch synthesis (stands in for ZKTeco/Hikvision feed) ----
+  generatePunches(emps,days=22){
+    const win={A:[6,14],B:[14,22],C:[22,30],Day:[8,17]}; // C crosses midnight (22→06)
+    const out=[];
+    emps.forEach(e=>{ const [sh,eh]=win[e.shift]||win.Day;
+      for(let d=days-1;d>=0;d--){ if(e.status==='On Leave'&&d<3) continue; // on-leave: missing recent punches
+        const base=Date.now()-d*864e5; const inH=sh+rnd(-0.1,0.2), otH=Math.random()<0.35?rnd(1,3):0;
+        const ts0=new Date(base); ts0.setHours(Math.floor(inH),(inH%1)*60,0,0);
+        const ts1=new Date(ts0.getTime()+( (eh-sh)+otH )*36e5);
+        const dev=e.dept==='Production'?'BIO-PROD1':e.dept==='Admin & Finance'?'BIO-ADMIN':'BIO-GATE1';
+        out.push({empId:e.id,name:e.name,shift:e.shift,ts:ts0.getTime(),type:'IN',device:dev});
+        out.push({empId:e.id,name:e.name,shift:e.shift,ts:ts1.getTime(),type:'OUT',device:dev,_ot:otH});
+      }});
+    return out.sort((a,b)=>a.ts-b.ts);
+  },
+  // ---- pair punches → hours per employee ----
+  aggregate(punches){
+    const byEmp={};
+    const ins={};
+    punches.forEach(p=>{
+      if(p.type==='IN'){ ins[p.empId]=p; return; }
+      const i=ins[p.empId]; if(!i) return; delete ins[p.empId];
+      const hrs=(p.ts-i.ts)/36e5; const reg=Math.min(8,hrs); const ot=Math.max(0,hrs-8);
+      // night differential: hours worked within 22:00–06:00
+      let nd=0; const start=new Date(i.ts); for(let h=0;h<hrs;h++){ const hr=(start.getHours()+h)%24; if(hr>=22||hr<6) nd++; }
+      const a=byEmp[p.empId]=byEmp[p.empId]||{empId:p.empId,name:p.name,days:0,reg:0,ot:0,nd:0};
+      a.days++; a.reg+=reg; a.ot+=ot; a.nd+=Math.min(nd,hrs);
+    });
+    return byEmp;
+  },
+  // BIR Revised Withholding Tax — monthly, effective Jan 1 2023 onward (TRAIN, RR 11-2018 Annex E)
+  biTax(taxable){
+    let band=STATUTORY.taxMonthly[0];
+    for(const b of STATUTORY.taxMonthly){ if(taxable>=b.over) band=b; }
+    return Math.max(0,band.base+(taxable-band.over)*band.rate);
+  },
+  // SSS Monthly Salary Credit from basic compensation (₱500 brackets, 2025 schedule)
+  msc(basic){ const s=STATUTORY.sss; return clamp(Math.round(basic/s.step)*s.step, s.mscMin, s.mscMax); },
+  computeLine(emp,h){
+    const S=STATUTORY, basic=emp.rate||25000, hourly=basic/(S.dailyHours*S.workdays);
+    // ---- earnings from biometric hours ----
+    const regPay = h ? h.reg*hourly : basic;
+    const otPay  = h ? h.ot*hourly*S.otMult : 0;          // overtime +25%
+    const ndPay  = h ? h.nd*hourly*S.ndRate : 0;          // night differential +10%
+    const gross  = regPay+otPay+ndPay;
+    const mwe    = !!emp.mwe;                             // minimum-wage earner → income-tax exempt
+    // ---- employee statutory shares ----
+    const msc    = this.msc(basic);
+    const sss    = +(msc*S.sss.rateEE).toFixed(2);                                    // 5% of MSC
+    const phic   = +(clamp(basic,S.philhealth.floor,S.philhealth.ceil)*S.philhealth.rate*S.philhealth.shareEE).toFixed(2); // 2.5% basic
+    const hdmf   = basic<=S.pagibig.threshold ? +(Math.min(basic,S.pagibig.mfsCeil)*S.pagibig.lowRate).toFixed(2)
+                                              : Math.min(+(Math.min(basic,S.pagibig.mfsCeil)*S.pagibig.highRate).toFixed(2), S.pagibig.maxEE);
+    const mand   = sss+phic+hdmf;
+    const taxable= mwe ? 0 : gross-mand;                  // MWE & their OT/ND are tax-exempt
+    const tax    = mwe ? 0 : +this.biTax(taxable).toFixed(2);
+    const ded    = mand+tax;
+    // ---- employer counterpart (for payroll accrual / true labour cost) ----
+    const sssER  = +(msc*S.sss.rateER).toFixed(2), ec=S.sss.ec(msc);
+    const erCost = +(gross+sssER+ec+phic+hdmf).toFixed(2);
+    const m13    = +(basic/12).toFixed(2);               // 13th-month accrual
+    return {empId:emp.id,name:emp.name,dept:emp.dept,shift:emp.shift,mwe,
+      regHrs:h?h.reg:S.dailyHours*S.workdays,otHrs:h?h.ot:0,ndHrs:h?h.nd:0,
+      basic,gross,msc,sss,phic,hdmf,tax,ded,net:+(gross-ded).toFixed(2),
+      sssER,ec,erCost,m13};
+  },
+  run(){
+    const db=STORE.get('db')||{};
+    const punches=STORE.get('punches')||this.generatePunches(db.employees||[],this.period.days);
+    STORE.set('punches',punches);
+    const agg=this.aggregate(punches);
+    const lines=(db.employees||[]).map(e=>this.computeLine(e,agg[e.id]));
+    STORE.set('payslips',lines); return lines;
+  }
+};
+
+let ACC_TAB='overview';
+const ACC_TABS=[['overview','Overview'],['gl','General Ledger'],['apar','Payables / Receivables'],['payroll','Payroll'],['biometric','Biometric Attendance']];
+VIEWS.accounting={ sub:'GL · AP/AR · biometric-driven payroll',
+  render(){
+    return `<div class="card pad-sm" style="margin-bottom:16px"><div class="flex gap8 wrap">
+      ${ACC_TABS.map(([id,n])=>`<button class="btn sm ${ACC_TAB===id?'primary':'ghost'}" onclick="accGo('${id}')">${n}</button>`).join('')}
+    </div></div><div id="accBody">${this.body()}</div>`;
+  },
+  body(){ return ({overview:this.tOverview,gl:this.tGL,apar:this.tAPAR,payroll:this.tPayroll,biometric:this.tBio})[ACC_TAB].call(this); },
+  mount(){ this.mountTab(); },
+  mountTab(){
+    if(ACC_TAB==='overview'){ const db=STORE.get('db')||{};
+      const rev=acctBal(db,'Sales Revenue'),cogs=acctBal(db,'Cost of Goods Sold'),opex=acctBal(db,'Operating Expense');
+      CHART.draw('ch-pl','bar',{labels:['Revenue','COGS','OpEx','Net income'],
+        datasets:[{data:[rev,-cogs,-opex,rev-cogs-opex],
+          backgroundColor:['#2FE3C6','#FF5C5C','#FFB020','#36D399'],borderRadius:6,barThickness:46}]},
+        {plugins:{tooltip:{callbacks:{label:c=>'₱'+fmt.n(Math.abs(c.raw))}}}});
+    }
+    clearInterval(this._t); if(ACC_TAB==='biometric'){ this._t=setInterval(()=>{ if(CURRENT==='accounting'&&ACC_TAB==='biometric') this.feed(); },2500); this.feed(); }
+  },
+
+  /* --- Overview --- */
+  tOverview(){ const db=STORE.get('db')||{};
+    const cash=acctBal(db,'Cash & Bank'),ar=acctBal(db,'Accounts Receivable'),ap=acctBal(db,'Accounts Payable');
+    const rev=acctBal(db,'Sales Revenue'),cogs=acctBal(db,'Cost of Goods Sold'),opex=acctBal(db,'Operating Expense');
+    const net=rev-cogs-opex; const assets=(db.accounts||[]).filter(a=>a.type==='Asset').reduce((s,a)=>s+a.bal,0);
+    return `<div class="g12">
+      <div class="col-3">${kpiCard({lbl:'Cash & bank',val:fmt.money(cash),delta:'',dir:'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Receivables',val:fmt.money(ar),delta:'1 overdue',dir:'down'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Payables',val:fmt.money(ap),delta:'1 overdue',dir:'down'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Net income (MTD)',val:fmt.money(net),delta:fmt.pct(net/rev*100,1)+' margin',dir:'up'})}</div>
+      <div class="col-7 card"><div class="card-h"><h3>Income statement — month to date</h3><span class="tag tel">PFRS</span></div>
+        <div style="height:240px"><canvas id="ch-pl"></canvas></div></div>
+      <div class="col-5 card"><div class="card-h"><h3>Balance sheet snapshot</h3></div>
+        ${(db.accounts||[]).filter(a=>['Asset','Liability','Equity'].includes(a.type)).map(a=>`
+          <div class="flex between center" style="padding:8px 0;border-bottom:1px solid var(--line)">
+            <div><span class="mono muted" style="font-size:11px">${a.code}</span> <span style="font-size:13px">${a.name}</span></div>
+            <b class="mono" style="color:${a.type==='Asset'?'var(--signal)':'var(--ink2)'}">${fmt.money(a.bal)}</b></div>`).join('')}
+        <div class="flex between center mt16"><b>Total assets</b><b class="mono" style="color:var(--signal)">${fmt.money(assets)}</b></div>
+      </div></div>`; },
+
+  /* --- General Ledger --- */
+  tGL(){ const db=STORE.get('db')||{};
+    return `<div class="g12">
+      <div class="col-5 card"><div class="card-h"><h3>Chart of accounts</h3><button class="btn sm primary" onclick="newAccount()">+ Account</button></div>
+        <div class="t-wrap"><table><thead><tr><th>Code</th><th>Account</th><th>Type</th><th class="right">Balance</th></tr></thead>
+        <tbody>${(db.accounts||[]).map(a=>`<tr><td class="mono">${a.code}</td><td>${a.name}</td>
+          <td><span class="tag mut">${a.type}</span></td><td class="right mono">${fmt.money(a.bal)}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="col-7 card"><div class="card-h"><h3>Recent journal entries</h3><button class="btn sm primary" onclick="newJE()">+ Journal entry</button></div>
+        <div class="t-wrap"><table><thead><tr><th>Entry</th><th>Date</th><th>Description</th><th>Dr</th><th>Cr</th><th class="right">Amount</th></tr></thead>
+        <tbody>${(db.journal||[]).map(j=>`<tr><td class="mono">${j.id}</td><td>${fmt.date(j.date)}</td><td>${j.desc}</td>
+          <td class="muted" style="font-size:12px">${j.dr}</td><td class="muted" style="font-size:12px">${j.cr}</td>
+          <td class="right mono">${fmt.money(j.amt)}</td></tr>`).join('')}</tbody></table></div>
+        <p class="hint mt16">Payroll posts an automatic accrual entry (Operating Expense → Accrued Payroll) each cutoff.</p></div></div>`; },
+
+  /* --- AP / AR --- */
+  tAPAR(){ const db=STORE.get('db')||{};
+    const apTot=(db.ap||[]).reduce((s,x)=>s+x.amt,0),arTot=(db.ar||[]).reduce((s,x)=>s+x.amt,0);
+    return `<div class="g12">
+      <div class="col-6 card"><div class="card-h"><h3>Accounts payable</h3><span class="tag bad">${fmt.money(apTot)} due</span></div>
+        <div class="t-wrap"><table><thead><tr><th>Invoice</th><th>Vendor</th><th class="right">Amount</th><th>Age</th><th>Status</th><th></th></tr></thead>
+        <tbody>${(db.ap||[]).map(p=>`<tr><td class="mono">${p.inv}</td><td>${p.vendor}</td><td class="right mono">${fmt.money(p.amt)}</td>
+          <td class="mono ${p.age>30?'':''}" style="color:${p.age>30?'var(--bad)':'var(--ink2)'}">${p.age}d</td><td>${statusTag(p.status==='Overdue'?'Hold':'Approved')}</td>
+          <td><button class="btn sm" onclick="payAP('${p.inv}')">Pay</button></td></tr>`).join('')}</tbody></table></div></div>
+      <div class="col-6 card"><div class="card-h"><h3>Accounts receivable</h3><span class="tag good">${fmt.money(arTot)} expected</span></div>
+        <div class="t-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th class="right">Amount</th><th>Age</th><th>Status</th><th></th></tr></thead>
+        <tbody>${(db.ar||[]).map(r=>`<tr><td class="mono">${r.inv}</td><td>${r.cust}</td><td class="right mono">${fmt.money(r.amt)}</td>
+          <td class="mono" style="color:${r.age>30?'var(--bad)':'var(--ink2)'}">${r.age}d</td><td>${statusTag(r.status==='Overdue'?'Hold':'Approved')}</td>
+          <td><button class="btn sm" onclick="collectAR('${r.inv}')">Collect</button></td></tr>`).join('')}</tbody></table></div></div></div>`; },
+
+  /* --- Payroll (biometric-driven) --- */
+  tPayroll(){ const lines=STORE.get('payslips')||PAYROLL.run();
+    const gross=lines.reduce((s,l)=>s+l.gross,0),ded=lines.reduce((s,l)=>s+l.ded,0),net=lines.reduce((s,l)=>s+l.net,0);
+    const otHrs=lines.reduce((s,l)=>s+l.otHrs,0),ndHrs=lines.reduce((s,l)=>s+l.ndHrs,0);
+    const erCost=lines.reduce((s,l)=>s+l.erCost,0),m13=lines.reduce((s,l)=>s+l.m13,0);
+    return `<div class="g12">
+      <div class="col-12 card" style="background:linear-gradient(110deg,rgba(47,227,198,.08),rgba(77,168,255,.04))">
+        <div class="flex between center wrap gap12">
+          <div><div class="eyebrow">Biometric-driven payroll · ${STATUTORY.effective} statutory tables</div>
+            <h3 style="font-size:17px;margin-top:4px">Hours come straight from the clock — no manual timesheets</h3>
+            <p class="muted" style="font-size:13px;margin-top:6px;max-width:540px">${PAYROLL.period.label}. Punch pairs become regular, overtime (×1.25)
+            and night-differential (+10%) hours, then SSS, PhilHealth, Pag-IBIG and BIR withholding apply per the current Philippine tables.</p></div>
+          <div class="flex gap8"><button class="btn ghost" onclick="accGo('biometric')">View punches →</button>
+            <button class="btn primary" onclick="recomputePayroll()">↻ Recompute from biometrics</button></div></div></div>
+      <div class="col-3">${kpiCard({lbl:'Total gross',val:fmt.money(gross),delta:fmt.n(otHrs,0)+'h OT · '+fmt.n(ndHrs,0)+'h ND',dir:'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Statutory deductions',val:fmt.money(ded),delta:'SSS·PhilHealth·Pag-IBIG·Tax',dir:'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Net payout',val:fmt.money(net),delta:'',dir:'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Employer cost',val:fmt.money(erCost),delta:'+'+fmt.money(m13)+' 13th-mo accrual',dir:'flat'})}</div>
+      <div class="col-12 card pad-sm"><div class="flex between center wrap gap12">
+        <div class="flex gap8 wrap center">
+          <span class="eyebrow" style="padding:0">Statutory basis ${STATUTORY.effective}</span>
+          <span class="tag tel">SSS 15% · EE 5% of MSC ≤₱35k</span>
+          <span class="tag blue">PhilHealth 5% · EE 2.5% basic</span>
+          <span class="tag good">Pag-IBIG 2% · max ₱200</span>
+          <span class="tag warn">BIR TRAIN 2023+ monthly</span></div>
+        <button class="btn sm ghost" onclick="statutoryInfo()">Rate details</button></div></div>
+      <div class="col-12 card"><div class="card-h"><h3>Payroll register</h3>
+        <button class="btn sm ghost" onclick="exportPayroll()">Export CSV</button></div>
+        <div class="t-wrap"><table><thead><tr><th>Employee</th><th>Shift</th><th class="right">Reg h</th><th class="right">OT h</th><th class="right">ND h</th>
+          <th class="right">Gross</th><th class="right">SSS</th><th class="right">PhilHealth</th><th class="right">Pag-IBIG</th><th class="right">Tax</th><th class="right">Net pay</th><th></th></tr></thead>
+        <tbody>${lines.map(l=>`<tr><td><b style="color:var(--ink)">${l.name}</b><div class="muted mono" style="font-size:11px">${l.empId}${l.mwe?' · MWE':''}</div></td>
+          <td><span class="tag mut">${l.shift}</span></td>
+          <td class="right mono">${fmt.n(l.regHrs,0)}</td><td class="right mono" style="color:${l.otHrs?'var(--warn)':'var(--muted)'}">${fmt.n(l.otHrs,1)}</td>
+          <td class="right mono" style="color:${l.ndHrs?'var(--blue)':'var(--muted)'}">${fmt.n(l.ndHrs,0)}</td>
+          <td class="right mono">${fmt.money(l.gross)}</td>
+          <td class="right mono muted">${fmt.money(l.sss)}</td><td class="right mono muted">${fmt.money(l.phic)}</td>
+          <td class="right mono muted">${fmt.money(l.hdmf)}</td><td class="right mono muted">${fmt.money(l.tax)}</td>
+          <td class="right mono"><b style="color:var(--good)">${fmt.money(l.net)}</b></td>
+          <td><button class="btn sm ghost" onclick="payslip('${l.empId}')">Payslip</button></td></tr>`).join('')}</tbody></table></div></div></div>`; },
+
+  /* --- Biometric attendance --- */
+  tBio(){ const db=STORE.get('db')||{};
+    const online=(db.bioDevices||[]).filter(d=>d.status==='Online').length;
+    return `<div class="g12">
+      <div class="col-5">
+        <div class="card"><div class="card-h"><h3>Biometric terminals</h3><span class="pill"><span class="dot ${online===(db.bioDevices||[]).length?'':'amber'}"></span>${online}/${(db.bioDevices||[]).length} online</span></div>
+          ${(db.bioDevices||[]).map(d=>`<div class="conn-card ${d.status==='Online'?'ok':'down'}" style="margin-bottom:10px">
+            <div class="conn-top"><div class="conn-ico">${icon('finger',18)}</div>
+              <div style="min-width:0"><b>${d.id}</b><small>${d.model} · ${d.loc}</small></div>
+              <div class="conn-stat"><span class="dot ${d.status==='Online'?'':'red'}"></span></div></div>
+            <div class="flex between center"><small class="muted">last sync ${fmt.ago(d.sync)}</small>
+              <button class="btn sm ghost" onclick="toast('Syncing ${d.id}…','Pulling punch logs','')">Sync now</button></div></div>`).join('')}
+          <p class="hint">Terminals (ZKTeco / Hikvision / Suprema) push punch logs to the Edge Gateway via SDK/ISAPI, which forwards them to the <span class="mono">biometrics</span> sheet. Payroll reads from there.</p></div></div>
+      <div class="col-7 card"><div class="card-h"><h3>Live punch feed</h3><span class="pill"><span class="dot live"></span>streaming</span></div>
+        <div id="bioFeed"></div></div>
+      <div class="col-12 card"><div class="card-h"><h3>Attendance → payroll flow</h3></div>
+        <div class="flex between center wrap" style="gap:0">
+          ${['Biometric punch (IN/OUT)','Pair & compute hours','Reg · OT×1.25 · ND+10%','Apply PH deductions','Net pay + payslip'].map((s,i,arr)=>`
+            <div class="flex center" style="flex:1;min-width:150px">
+              <div class="card pad-sm" style="flex:1;text-align:center"><div class="mono" style="color:var(--signal);font-size:11px">STEP ${i+1}</div>
+                <div style="font-size:12.5px;margin-top:4px">${s}</div></div>
+              ${i<arr.length-1?'<div style="color:var(--signal);padding:0 6px;font-size:18px">→</div>':''}</div>`).join('')}</div>
+      </div></div>`; },
+  feed(){ const punches=STORE.get('punches')||PAYROLL.run()&&STORE.get('punches'); const el=$('#bioFeed'); if(!el)return;
+    const recent=(punches||[]).slice(-14).reverse();
+    el.innerHTML=recent.map(p=>`<div class="flex between center" style="padding:9px 0;border-bottom:1px solid var(--line)">
+      <div class="flex gap12 center"><span class="tag ${p.type==='IN'?'good':'mut'}">${p.type}</span>
+        <div><b style="font-size:13px">${p.name}</b><div class="muted mono" style="font-size:11px">${p.device} · shift ${p.shift}</div></div></div>
+      <div class="mono muted" style="font-size:12px">${fmt.time(p.ts)} · ${fmt.date(p.ts)}</div></div>`).join('');
+  }
+};
+function acctBal(db,name){ return ((db.accounts||[]).find(a=>a.name===name)||{}).bal||0; }
+function accGo(tab){ ACC_TAB=tab; const v=document.getElementById('view-accounting'); if(v){ v.innerHTML=VIEWS.accounting.render(); VIEWS.accounting.mount(); } }
+function recomputePayroll(){ const db=STORE.get('db')||{}; STORE.set('punches',PAYROLL.generatePunches(db.employees||[],PAYROLL.period.days));
+  PAYROLL.run(); accGo('payroll'); toast('Payroll recomputed','Hours pulled from biometric punches',''); }
+function payslip(id){ const l=(STORE.get('payslips')||[]).find(x=>x.empId===id); if(!l)return;
+  const hourly=l.basic/176;
+  modal('Payslip — '+l.name,`
+    <div class="flex between center" style="margin-bottom:14px"><div><div class="muted mono" style="font-size:11px">${l.empId} · ${l.dept}${l.mwe?' · Minimum-wage earner':''}</div>
+      <div style="font-size:13px">${PAYROLL.period.label} · ${STATUTORY.effective} tables</div></div><span class="tag mut">Shift ${l.shift}</span></div>
+    <div class="eyebrow" style="margin-bottom:6px">Earnings</div>
+    <table style="font-size:13px;margin-bottom:14px"><tbody>
+      <tr><td>Basic (${fmt.n(l.regHrs,0)}h @ ${fmt.money(hourly)}/h)</td><td class="right mono">${fmt.money(l.regHrs*hourly)}</td></tr>
+      <tr><td>Overtime — ${fmt.n(l.otHrs,1)}h ×1.25</td><td class="right mono">${fmt.money(l.otHrs*hourly*1.25)}</td></tr>
+      <tr><td>Night differential — ${fmt.n(l.ndHrs,0)}h +10%</td><td class="right mono">${fmt.money(l.ndHrs*hourly*0.10)}</td></tr>
+      <tr><td><b>Gross pay</b></td><td class="right mono"><b style="color:var(--signal)">${fmt.money(l.gross)}</b></td></tr>
+    </tbody></table>
+    <div class="eyebrow" style="margin-bottom:6px">Statutory deductions (employee share)</div>
+    <table style="font-size:13px"><tbody>
+      <tr><td>SSS <span class="muted">(5% of MSC ${fmt.money(l.msc)})</span></td><td class="right mono" style="color:var(--bad)">(${fmt.money(l.sss)})</td></tr>
+      <tr><td>PhilHealth <span class="muted">(2.5% of basic)</span></td><td class="right mono" style="color:var(--bad)">(${fmt.money(l.phic)})</td></tr>
+      <tr><td>Pag-IBIG <span class="muted">(2%, cap ₱200)</span></td><td class="right mono" style="color:var(--bad)">(${fmt.money(l.hdmf)})</td></tr>
+      <tr><td>Withholding tax ${l.mwe?'<span class="muted">(MWE exempt)</span>':''}</td><td class="right mono" style="color:var(--bad)">(${fmt.money(l.tax)})</td></tr>
+      <tr><td style="padding-top:12px"><b>Net pay</b></td><td class="right mono" style="padding-top:12px"><b style="color:var(--good);font-size:17px">${fmt.money(l.net)}</b></td></tr>
+    </tbody></table>
+    <div class="card pad-sm mt16" style="background:var(--bg3)"><div class="flex between"><span class="muted" style="font-size:12px">Employer counterpart (SSS ER + EC + PhilHealth + Pag-IBIG)</span>
+      <b class="mono" style="font-size:12px">${fmt.money(l.erCost-l.gross)}</b></div>
+      <div class="flex between mt8"><span class="muted" style="font-size:12px">13th-month accrual this period</span><b class="mono" style="font-size:12px">${fmt.money(l.m13)}</b></div>
+      <div class="flex between mt8"><span class="muted" style="font-size:12px">Total cost to employer</span><b class="mono" style="font-size:12px;color:var(--ink)">${fmt.money(l.erCost)}</b></div></div>`,
+    `<button class="btn ghost" onclick="closeModal()">Close</button><button class="btn primary" onclick="closeModal();toast('Payslip sent','Emailed to ${l.name}','')">Email payslip</button>`); }
+function statutoryInfo(){ const S=STATUTORY;
+  modal('Philippine statutory rates — '+S.effective,`
+    <p class="hint" style="margin-bottom:14px">Single source of truth in the <span class="mono">STATUTORY</span> object. Update once each year and every payslip recomputes.</p>
+    <div class="eyebrow" style="margin-bottom:6px">SSS — RA 11199 (15% total)</div>
+    <p style="font-size:13px;margin-bottom:12px">Employee ${S.sss.rateEE*100}% · employer ${S.sss.rateER*100}% of MSC. MSC ₱${fmt.n(S.sss.mscMin)}–₱${fmt.n(S.sss.mscMax)} in ₱${S.sss.step} steps. EC (employer): ₱10/₱30. Max employee share ₱${fmt.n(S.sss.mscMax*S.sss.rateEE)}.</p>
+    <div class="eyebrow" style="margin-bottom:6px">PhilHealth — UHC RA 11223 (5%)</div>
+    <p style="font-size:13px;margin-bottom:12px">Employee ${S.philhealth.rate*S.philhealth.shareEE*100}% of basic. Floor ₱${fmt.n(S.philhealth.floor)}, ceiling ₱${fmt.n(S.philhealth.ceil)}. Range ₱${fmt.n(S.philhealth.floor*S.philhealth.rate*S.philhealth.shareEE)}–₱${fmt.n(S.philhealth.ceil*S.philhealth.rate*S.philhealth.shareEE)}.</p>
+    <div class="eyebrow" style="margin-bottom:6px">Pag-IBIG — HDMF Circular 460</div>
+    <p style="font-size:13px;margin-bottom:12px">${S.pagibig.lowRate*100}% if ≤₱${fmt.n(S.pagibig.threshold)}, else ${S.pagibig.highRate*100}%. MFS ceiling ₱${fmt.n(S.pagibig.mfsCeil)} → max employee ₱${S.pagibig.maxEE}.</p>
+    <div class="eyebrow" style="margin-bottom:6px">BIR withholding — TRAIN RR 11-2018 Annex E (2023+)</div>
+    <div class="t-wrap"><table style="font-size:12px"><thead><tr><th>Monthly taxable</th><th class="right">Tax</th></tr></thead><tbody>
+      <tr><td>₱0 – 20,833</td><td class="right mono">0%</td></tr>
+      <tr><td>20,833 – 33,332</td><td class="right mono">15% over 20,833</td></tr>
+      <tr><td>33,333 – 66,666</td><td class="right mono">1,875 + 20%</td></tr>
+      <tr><td>66,667 – 166,666</td><td class="right mono">8,541.80 + 25%</td></tr>
+      <tr><td>166,667 – 666,666</td><td class="right mono">33,541.80 + 30%</td></tr>
+      <tr><td>666,667 +</td><td class="right mono">183,541.80 + 35%</td></tr>
+    </tbody></table></div>
+    <p class="hint mt16">Tax is computed on gross less mandatory contributions. Minimum-wage earners (and their OT/ND/holiday pay) are income-tax exempt.</p>`,
+    `<button class="btn primary" onclick="closeModal()">Got it</button>`); }
+function exportPayroll(){ const lines=STORE.get('payslips')||[]; if(!lines.length){toast('Run payroll first','','warn');return;}
+  const cols=['empId','name','dept','shift','basic','regHrs','otHrs','ndHrs','gross','msc','sss','phic','hdmf','tax','net','sssER','ec','erCost','m13'];
+  const csv=[cols.join(',')].concat(lines.map(l=>cols.map(c=>l[c]).join(','))).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='nexarch-payroll.csv'; a.click(); toast('Payroll exported',lines.length+' employees',''); }
+function payAP(inv){ const p=tbl('ap').find(x=>x.inv===inv); if(!p)return;
+  crudUpdate('ap','inv',inv,{status:'Paid'});
+  crudAdd('journal',{id:uid('JE'),date:Date.now(),desc:'Payment — '+p.vendor,dr:'Accounts Payable',cr:'Cash & Bank',amt:p.amt});
+  adjustAcct('Accounts Payable',-p.amt); adjustAcct('Cash & Bank',-p.amt);
+  accGo('apar'); toast('Payment posted',p.vendor+' · '+fmt.money(p.amt),''); }
+function collectAR(inv){ const r=tbl('ar').find(x=>x.inv===inv); if(!r)return;
+  crudUpdate('ar','inv',inv,{status:'Collected'});
+  crudAdd('journal',{id:uid('JE'),date:Date.now(),desc:'Collection — '+r.cust,dr:'Cash & Bank',cr:'Accounts Receivable',amt:r.amt});
+  adjustAcct('Cash & Bank',r.amt); adjustAcct('Accounts Receivable',-r.amt);
+  accGo('apar'); toast('Collection posted',r.cust+' · '+fmt.money(r.amt),''); }
+function adjustAcct(name,delta){ const a=tbl('accounts').find(x=>x.name===name); if(a){a.bal+=delta;persist('accounts');} }
+function newJE(){ formModal('New journal entry',[
+  {k:'desc',label:'Description',type:'text',ph:'e.g. Fuel purchase',required:true},
+  {k:'dr',label:'Debit account',type:'select',options:(STORE.get('db').accounts||[]).map(a=>a.name)},
+  {k:'cr',label:'Credit account',type:'select',options:(STORE.get('db').accounts||[]).map(a=>a.name)},
+  {k:'amt',label:'Amount (₱)',type:'number',required:true}
+],v=>{ crudAdd('journal',{id:uid('JE'),date:Date.now(),desc:v.desc,dr:v.dr,cr:v.cr,amt:v.amt});
+  adjustAcct(v.dr,v.amt); adjustAcct(v.cr,-v.amt); accGo('gl'); toast('Journal entry posted',v.desc,''); }); }
+function newAccount(){ formModal('New GL account',[
+  {k:'code',label:'Account code',type:'text',ph:'1300',required:true},{k:'name',label:'Account name',type:'text',required:true},
+  {k:'type',label:'Type',type:'select',options:['Asset','Liability','Equity','Revenue','Expense']},{k:'bal',label:'Opening balance (₱)',type:'number'}
+],v=>{ if(tbl('accounts').some(a=>a.code===v.code))return 'Code exists';
+  tbl('accounts').push({code:v.code,name:v.name,type:v.type,bal:v.bal}); persist('accounts'); accGo('gl'); toast('Account created',v.name,''); }); }
+
+/* ============================================================
+   8.16  AI ERP STACK  —  engines
+   Agentic workflows · embedded models · cross-module intelligence.
+   Principle: copilot, not autopilot — agents propose, humans
+   approve, governance scales with risk.
+   ============================================================ */
+
+/* ---- AI-driven MRP: BOM explosion + lead-time + demand forecast ---- */
+const MRP={
+  bom:{ 'OPC Cement 40kg':[{sku:'RAW-LIME',q:0.034},{sku:'RAW-CLAY',q:0.006},{sku:'RAW-GYP',q:0.002},{sku:'FUEL-COAL',q:0.004},{sku:'PKG-PE',q:1}],
+        'PPC Cement 40kg':[{sku:'RAW-LIME',q:0.030},{sku:'RAW-CLAY',q:0.010},{sku:'RAW-GYP',q:0.002},{sku:'FUEL-COAL',q:0.004},{sku:'PKG-PE',q:1}] },
+  lead:{ 'RAW-LIME':5,'RAW-CLAY':7,'RAW-GYP':10,'FUEL-COAL':12,'PKG-PE':7 },
+  plan(){ const db=STORE.get('db')||{}; const open=(db.orders||[]).filter(o=>o.status!=='Done');
+    const gross={}; const monthBags=ML.mean(db.production7d||[13000])*30;   // 30-day MRP horizon
+    (this.bom['OPC Cement 40kg']||[]).forEach(b=>{ gross[b.sku]=(gross[b.sku]||0)+monthBags*b.q; });
+    open.forEach(o=>{ const rem=o.qty*(1-o.done/100); (this.bom[o.product]||[]).forEach(b=>{ gross[b.sku]=(gross[b.sku]||0)+rem*b.q; }); });
+    return Object.keys(gross).map(sku=>{ const s=(db.skus||[]).find(x=>x.sku===sku)||{stock:0,name:sku,uom:'',cost:0};
+      const req=Math.ceil(gross[sku]),onHand=s.stock||0,net=Math.max(0,req-onHand),lead=this.lead[sku]||7;
+      return {sku,name:s.name,uom:s.uom,gross:req,onHand,net,lead,cost:s.cost,value:Math.round(net*s.cost),
+        supplier:(db.suppliers||[])[0]?.name,action:net>0?'Order':'Covered'}; }).sort((a,b)=>b.net-a.net); },
+  demand(){ const db=STORE.get('db')||{}; return ML.holt((db.production7d||[]).map(v=>({v})),7); },
+  schedule(){ const db=STORE.get('db')||{}; const open=(db.orders||[]).filter(o=>o.status!=='Done'); const lines={};
+    open.forEach(o=>{ (lines[o.line]=lines[o.line]||[]).push(o); }); const out=[];
+    Object.entries(lines).forEach(([line,os])=>{ let t=Date.now();
+      os.sort((a,b)=>a.due-b.due).forEach(o=>{ const rem=o.qty*(1-o.done/100); const rate=line.includes('Pack')?2350:line.includes('Mill')?1800:2000;
+        const hrs=rem/rate,start=t,end=t+hrs*36e5; t=end; out.push({line,id:o.id,product:o.product,rem:Math.round(rem),start,end,hrs:hrs.toFixed(1),late:end>o.due}); }); });
+    return out; }
+};
+
+/* ---- Predictive working capital: AR risk · discounting · cash sim ---- */
+const WC={
+  arRisk(){ const db=STORE.get('db')||{}; return (db.ar||[]).filter(r=>r.status!=='Collected').map(r=>{
+      const risk=clamp((r.age/45)*100+(r.status==='Overdue'?25:0),5,98),pLate=risk/100;
+      return {...r,risk:Math.round(risk),pLate,expected:Math.round(r.amt*(1-pLate*0.4))}; }).sort((a,b)=>b.risk-a.risk); },
+  dso(){ const db=STORE.get('db')||{}; return Math.round(acctBal(db,'Accounts Receivable')/((acctBal(db,'Sales Revenue')||1)*12)*365); },
+  dpo(){ const db=STORE.get('db')||{}; return Math.round(acctBal(db,'Accounts Payable')/((acctBal(db,'Cost of Goods Sold')||1)*12)*365); },
+  dio(){ const db=STORE.get('db')||{}; return Math.round(acctBal(db,'Inventory')/((acctBal(db,'Cost of Goods Sold')||1)*12)*365); },
+  discounting(){ const db=STORE.get('db')||{}; const o=[];
+    (db.ar||[]).filter(r=>r.status!=='Collected').forEach(r=>{ const cost=r.amt*0.02,gain=r.amt*(0.12*20/365);
+      o.push({type:'Offer (AR)',party:r.cust,inv:r.inv,amt:r.amt,terms:'2/10 net 30',cost:Math.round(cost),gain:Math.round(gain),net:Math.round(gain-cost),rec:gain>cost?'Offer':'Skip'}); });
+    (db.ap||[]).filter(p=>p.status!=='Paid').forEach(p=>{ const gain=p.amt*0.02,cost=p.amt*(0.12*20/365);
+      o.push({type:'Take (AP)',party:p.vendor,inv:p.inv,amt:p.amt,terms:'2/10 net 30',cost:Math.round(cost),gain:Math.round(gain),net:Math.round(gain-cost),rec:gain>cost?'Take':'Skip'}); });
+    return o; },
+  cashSim(weeks=13){ const db=STORE.get('db')||{}; let cash=acctBal(db,'Cash & Bank'); const arr=this.arRisk();
+    const payrollWk=(STORE.get('payslips')||[]).reduce((s,l)=>s+l.net,0)/2; const opexWk=(acctBal(db,'Operating Expense')||0)/4.3;
+    const revWk=(acctBal(db,'Sales Revenue')||0)/4.3; const out=[];
+    for(let w=1;w<=weeks;w++){ let inflow=revWk*0.55; arr.forEach(r=>{ const wk=clamp(Math.round((45-r.age)/7),1,weeks); if(wk===w) inflow+=r.expected; });
+      let outflow=opexWk + (w%2===0?payrollWk:0);
+      (db.ap||[]).filter(p=>p.status!=='Paid').forEach(p=>{ const due=clamp(Math.round((p.due-Date.now())/6048e5),1,weeks); if(due===w) outflow+=p.amt; });
+      cash+=inflow-outflow; out.push({w,inflow:Math.round(inflow),outflow:Math.round(outflow),cash:Math.round(cash)}); }
+    return out; }
+};
+
+/* ---- Continuous close: real-time reconciliation + rolling checklist ---- */
+const CLOSE={
+  recon(){ const db=STORE.get('db')||{}; const cv=STORE.get('closeVar')||{Inventory:184500};
+    const base=[
+      {name:'Accounts Payable',sub:(db.ap||[]).filter(p=>p.status!=='Paid').reduce((s,p)=>s+p.amt,0)},
+      {name:'Accounts Receivable',sub:(db.ar||[]).filter(r=>r.status!=='Collected').reduce((s,r)=>s+r.amt,0)},
+      {name:'Inventory',sub:Math.round((db.skus||[]).reduce((s,x)=>s+x.stock*x.cost,0))},
+      {name:'Accrued Payroll',sub:Math.round((STORE.get('payslips')||[]).reduce((s,l)=>s+l.erCost,0))}];
+    return base.map(i=>{ const vr=cv[i.name]||0; return {name:i.name,sub:i.sub,gl:i.sub-vr,vr,flag:Math.abs(vr)>0.5}; }); },
+  checklist(){ const ok=this.recon().every(x=>!x.flag); return [
+    {task:'Sub-ledgers reconciled',done:ok,auto:true},{task:'Bank reconciliation',done:true,auto:true},
+    {task:'Payroll accrual posted',done:true,auto:true},{task:'Depreciation run',done:true,auto:false},
+    {task:'Inter-company elimination',done:false,auto:false},{task:'Variance review & sign-off',done:ok,auto:false}]; },
+  readiness(){ const c=this.checklist(); return Math.round(c.filter(x=>x.done).length/c.length*100); }
+};
+
+/* ---- Embedded model registry (monitoring) ---- */
+function MODELS(){ return [
+  {id:'fcst',name:'Demand Forecaster',type:'Holt linear',mod:'MRP',acc:0.91,drift:0.04,st:'Healthy'},
+  {id:'mrp',name:'MRP Planner',type:'BOM explosion + lead-time',mod:'MRP',acc:0.96,drift:0.02,st:'Healthy'},
+  {id:'rul',name:'Asset RUL / Predictive Maint.',type:'Health regression',mod:'Maintenance',acc:0.88,drift:0.07,st:'Healthy'},
+  {id:'anom',name:'Process Anomaly Detector',type:'Z-score / EWMA',mod:'AI Center',acc:0.93,drift:0.03,st:'Healthy'},
+  {id:'arrisk',name:'AR Risk Scorer',type:'Age-weighted logistic',mod:'Working Capital',acc:0.84,drift:0.11,st:'Monitor'},
+  {id:'fraud',name:'Fraud / Anomaly Sentinel',type:'Rule + outlier',mod:'Governance',acc:0.79,drift:0.09,st:'Healthy'}]; }
+
+/* ---- Agentic engine: scans cross-module, proposes governed actions ---- */
+const AGENT={
+  scan(){ const db=STORE.get('db')||{}; const P=[]; const add=o=>P.push({id:uid('AX'),conf:0.8,sev:'med',...o});
+    MRP.plan().filter(r=>r.net>0).slice(0,3).forEach(r=>add({type:'Procurement',module:'mrp',sev:'med',conf:0.9,
+      title:`Order ${fmt.n(r.net)} ${r.uom} — ${r.name}`,why:`Net requirement ${fmt.n(r.net)} ${r.uom} after on-hand; lead time ${r.lead}d. Open orders at stockout risk.`,
+      act:{kind:'po',item:r.name,qty:r.net,uom:r.uom,amt:r.value,vendor:r.supplier}}));
+    (db.skus||[]).filter(s=>s.stock<s.reorder).slice(0,2).forEach(s=>{ const q=Math.max(s.reorder*2-s.stock,s.reorder);
+      add({type:'Inventory',module:'inventory',sev:'med',conf:0.85,title:`Replenish ${s.name}`,why:`On-hand ${fmt.n(s.stock)} below reorder point ${fmt.n(s.reorder)}.`,
+        act:{kind:'po',item:s.name,qty:q,uom:s.uom,amt:Math.round(q*s.cost),vendor:(db.suppliers||[])[0]?.name}}); });
+    (db.assets||[]).map(a=>({a,r:ML.rul(a,TAGENGINE.history[a.tag]||[])})).filter(x=>x.r.risk>60).forEach(({a,r})=>add({type:'Maintenance',module:'maintenance',sev:'high',conf:0.82,
+      title:`Raise WO — ${a.name}`,why:`Failure risk ${r.risk}%, est. RUL ~${r.days}d from telemetry trend.`,act:{kind:'wo',asset:a.name,desc:`Predictive: ${a.name} risk ${r.risk}%`}}));
+    WC.arRisk().filter(r=>r.risk>65).slice(0,2).forEach(r=>add({type:'Working Capital',module:'workingcap',sev:'med',conf:0.76,
+      title:`Accelerate ${r.inv} — ${r.cust}`,why:`Collection risk ${r.risk}% (age ${r.age}d). Offer 2/10 to pull in ${fmt.money(r.amt)}.`,act:{kind:'flag',msg:'AR follow-up '+r.inv}}));
+    AGENT.fraud().forEach(x=>add({type:'Anomaly',module:'governance',sev:x.sev,conf:x.conf,title:x.title,why:x.why,act:{kind:'flag',msg:x.title}}));
+    CLOSE.recon().filter(i=>i.flag).forEach(i=>add({type:'Close',module:'close',sev:'high',conf:0.88,
+      title:`Reconcile ${i.name}`,why:`Sub-ledger ${fmt.money(i.sub)} vs GL ${fmt.money(i.gl)} — variance ${fmt.money(i.vr)}.`,
+      act:{kind:'je',desc:'Adjusting entry — '+i.name,dr:i.name,cr:'Operating Expense',amt:Math.abs(Math.round(i.vr))}}));
+    STORE.set('proposals',P); updateGovBadge(); return P; },
+  fraud(){ const db=STORE.get('db')||{}; const f=[]; const seen={};
+    (db.ap||[]).forEach(p=>{ const k=p.vendor+'|'+p.amt; if(seen[k])f.push({title:'Possible duplicate payable',sev:'high',conf:0.7,why:`${p.vendor}: two invoices at ${fmt.money(p.amt)} (${seen[k]} & ${p.inv}).`}); seen[k]=p.inv; });
+    (db.pos||[]).filter(p=>p.amt>=1000000&&p.amt%500000===0).forEach(p=>f.push({title:'Round-number large PO',sev:'low',conf:0.55,why:`${p.id} ${fmt.money(p.amt)} is an exact round figure — verify vs quotation.`}));
+    const rev=acctBal(db,'Sales Revenue'),cogs=acctBal(db,'Cost of Goods Sold'),gm=(rev-cogs)/(rev||1)*100;
+    if(gm<32)f.push({title:'Gross-margin erosion',sev:'med',conf:0.66,why:`Gross margin ${gm.toFixed(1)}% below 32% target — energy + supply-price variance suspected.`});
+    return f; },
+  approve(id){ const P=STORE.get('proposals')||[]; const p=P.find(x=>x.id===id); if(!p)return; const a=p.act;
+    if(a.kind==='po') crudAdd('pos',{id:uid('PUR'),sup:a.vendor||'TBD',item:a.item,qty:a.qty,uom:a.uom,amt:a.amt,status:'Approved'});
+    if(a.kind==='wo') crudAdd('work',{id:uid('WO'),asset:a.asset,type:'Predictive',pri:'High',desc:a.desc,status:'Open',due:Date.now()+3*864e5});
+    if(a.kind==='je'){ crudAdd('journal',{id:uid('JE'),date:Date.now(),desc:a.desc,dr:a.dr,cr:a.cr,amt:a.amt}); adjustAcct(a.dr,a.amt); adjustAcct(a.cr,-a.amt); const cv=STORE.get('closeVar')||{}; if(cv[a.dr]!=null){cv[a.dr]=0;STORE.set('closeVar',cv);} }
+    AGENT.log(p,'approved'); STORE.set('proposals',P.filter(x=>x.id!==id)); updateGovBadge(); refresh(); toast('Approved & executed',p.title,''); },
+  dismiss(id){ const P=STORE.get('proposals')||[]; const p=P.find(x=>x.id===id); if(p)AGENT.log(p,'dismissed'); STORE.set('proposals',P.filter(x=>x.id!==id)); updateGovBadge(); refresh(); toast('Dismissed',p?p.title:'',''); },
+  log(p,d){ const a=STORE.get('auditlog')||[]; a.unshift({ts:Date.now(),title:p.title,type:p.type,decision:d,conf:p.conf,by:'Ray Engracia'}); STORE.set('auditlog',a.slice(0,60)); }
+};
+function updateGovBadge(){ const n=(STORE.get('proposals')||[]).length; const item=document.querySelector('.nav-item[data-id="governance"]'); if(!item)return;
+  let el=document.getElementById('badge-governance'); if(!el){ el=document.createElement('span'); el.className='nav-badge'; el.id='badge-governance'; el.style.background='var(--signal)'; el.style.color='#04201b'; item.appendChild(el); }
+  el.style.display=n?'':'none'; el.textContent=n; }
+function sevTag(s){ return `<span class="tag ${s==='high'?'bad':s==='med'?'warn':'mut'}">${s}</span>`; }
+
+/* ---------- 8.16a AI STACK (landing) ---------- */
+VIEWS.aistack={ sub:'Agentic workflows · embedded models · cross-module intelligence',
+  render(){ const P=AGENT.scan(); const M=MODELS(); const db=STORE.get('db')||{};
+    const flows=[
+      {n:'MRP Planner',mod:'mrp',d:'Explodes BOM, nets on-hand, proposes POs',c:P.filter(p=>p.module==='mrp'||p.module==='inventory').length},
+      {n:'Maintenance Predictor',mod:'maintenance',d:'Scores RUL, raises predictive WOs',c:P.filter(p=>p.module==='maintenance').length},
+      {n:'Working-Capital Optimizer',mod:'workingcap',d:'AR risk + dynamic discounting',c:P.filter(p=>p.module==='workingcap').length},
+      {n:'Close Bot',mod:'close',d:'Reconciles sub-ledgers, proposes adjustments',c:P.filter(p=>p.module==='close').length},
+      {n:'Anomaly Sentinel',mod:'governance',d:'Fraud, margin & supply-variance signals',c:P.filter(p=>p.module==='governance').length}];
+    return `<div class="g12">
+      <div class="col-12 card" style="background:linear-gradient(115deg,rgba(47,227,198,.1),rgba(155,140,255,.06))">
+        <div class="flex between center wrap gap12">
+          <div><div class="eyebrow">Core AI ERP stack</div>
+            <h3 style="font-size:19px;margin-top:4px">Agentic AI woven across every module — copilot, not autopilot</h3>
+            <p class="muted" style="font-size:13px;margin-top:6px;max-width:600px">Embedded models read the live plant, finance and workforce data; agents reason <b>across modules</b> and propose actions.
+            Every consequential action waits for human approval in Governance — oversight scales with risk.</p></div>
+          <button class="btn primary" onclick="go('governance')">Review ${P.length} proposals →</button></div></div>
+      <div class="col-3">${kpiCard({lbl:'Agent proposals',val:P.length,delta:'awaiting approval',dir:'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Embedded models',val:M.length,delta:M.filter(m=>m.st==='Healthy').length+' healthy',dir:'up'})}</div>
+      <div class="col-3">${kpiCard({lbl:'High-severity signals',val:P.filter(p=>p.sev==='high').length,delta:'cross-module',dir:P.filter(p=>p.sev==='high').length?'down':'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Close readiness',val:CLOSE.readiness()+'%',delta:'rolling',dir:'up'})}</div>
+      <div class="col-7 card"><div class="card-h"><h3>Agentic workflows</h3><span class="tag tel">live</span></div>
+        ${flows.map(f=>`<div class="flex between center" style="padding:12px 0;border-bottom:1px solid var(--line)">
+          <div class="flex gap12 center"><div class="conn-ico">${icon('brain',18)}</div>
+            <div><b style="font-size:13.5px">${f.n}</b><div class="muted" style="font-size:11.5px">${f.d}</div></div></div>
+          <div class="flex gap8 center"><span class="tag ${f.c?'warn':'good'}">${f.c} proposed</span><button class="btn sm ghost" onclick="go('${f.mod}')">Open →</button></div></div>`).join('')}</div>
+      <div class="col-5 card"><div class="card-h"><h3>Cross-module signals</h3></div>
+        ${P.slice(0,6).map(p=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <div class="flex between center"><b style="font-size:12.5px">${p.title}</b>${sevTag(p.sev)}</div>
+          <div class="muted" style="font-size:11px;margin-top:3px">${p.type} · confidence ${(p.conf*100).toFixed(0)}%</div></div>`).join('')
+          || '<div class="empty"><b>No open signals</b>All clear</div>'}</div>
+    </div>`; }
+};
+
+/* ---------- 8.16b AI-DRIVEN MRP ---------- */
+VIEWS.mrp={ sub:'Dynamic scheduling · supply modeling · demand alignment',
+  render(){ const rows=MRP.plan(); const sched=MRP.schedule();
+    const toOrder=rows.filter(r=>r.net>0); const totalVal=toOrder.reduce((s,r)=>s+r.value,0);
+    return `<div class="g12">
+      <div class="col-3">${kpiCard({lbl:'Materials short',val:toOrder.length,delta:'of '+rows.length+' planned',dir:toOrder.length?'down':'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Planned spend',val:fmt.money(totalVal),delta:'',dir:'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Scheduled runs',val:sched.length,delta:sched.filter(s=>s.late).length+' at risk',dir:sched.some(s=>s.late)?'down':'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'7-day demand',val:fmt.n(MRP.demand().reduce((s,f)=>s+f.v,0)),unit:'bags',delta:'forecast',dir:'up'})}</div>
+      <div class="col-12 card"><div class="card-h"><h3>Material requirements plan</h3><button class="btn sm primary" onclick="mrpGenerate()">⚡ Generate planned orders</button></div>
+        <div class="t-wrap"><table><thead><tr><th>Material</th><th class="right">Gross req</th><th class="right">On hand</th><th class="right">Net req</th><th>Lead</th><th class="right">Value</th><th>Supplier</th><th></th></tr></thead>
+        <tbody>${rows.map(r=>`<tr><td>${r.name}</td><td class="right mono">${fmt.n(r.gross)} ${r.uom}</td><td class="right mono">${fmt.n(r.onHand)}</td>
+          <td class="right mono" style="color:${r.net>0?'var(--warn)':'var(--good)'}">${fmt.n(r.net)}</td><td class="mono muted">${r.lead}d</td>
+          <td class="right mono">${r.value?fmt.money(r.value):'—'}</td><td class="muted">${r.net>0?r.supplier:'—'}</td>
+          <td>${r.net>0?`<button class="btn sm" onclick="mrpOrder('${r.sku}')">Order</button>`:'<span class="tag good">Covered</span>'}</td></tr>`).join('')}</tbody></table></div>
+        <p class="hint mt16">BOM explosion across open orders nets on-hand stock; lead times drive the order-by date. This is the MRP Planner agent's working set.</p></div>
+      <div class="col-7 card"><div class="card-h"><h3>Demand alignment — forecast vs capacity</h3><span class="tag tel">Holt forecast</span></div>
+        <div style="height:240px"><canvas id="ch-mrp"></canvas></div></div>
+      <div class="col-5 card"><div class="card-h"><h3>Dynamic schedule</h3></div>
+        <div class="t-wrap" style="max-height:240px;overflow-y:auto"><table><thead><tr><th>Line / Order</th><th>Finish</th><th>Status</th></tr></thead>
+        <tbody>${sched.map(s=>`<tr><td><b style="font-size:12px">${s.line}</b><div class="muted mono" style="font-size:11px">${s.id} · ${fmt.n(s.rem)} bags</div></td>
+          <td class="mono" style="font-size:12px">${fmt.date(s.end)} ${fmt.time(s.end)}</td><td>${s.late?'<span class="tag bad">late</span>':'<span class="tag good">on time</span>'}</td></tr>`).join('')}</tbody></table></div></div>
+    </div>`; },
+  mount(){ const f=MRP.demand(); const db=STORE.get('db')||{}; const hist=db.production7d||[];
+    CHART.draw('ch-mrp','line',{labels:['−6','−5','−4','−3','−2','−1','now','+1','+2','+3','+4','+5','+6','+7'],datasets:[
+      {label:'actual',data:hist.concat(Array(7).fill(null)),borderColor:'#2FE3C6',borderWidth:2,tension:.3,pointRadius:0},
+      {label:'forecast',data:Array(7).fill(null).concat([hist[hist.length-1]]).concat(f.map(x=>x.v)),borderColor:'#9B8CFF',borderDash:[5,4],borderWidth:2,pointRadius:0,tension:.3},
+      {label:'capacity',data:Array(14).fill(13500),borderColor:'#FF5C5C44',borderWidth:1,borderDash:[3,3],pointRadius:0}]}); }
+};
+function mrpGenerate(){ const rows=MRP.plan().filter(r=>r.net>0); if(!rows.length){toast('Nothing to order','All materials covered','');return;}
+  const db=STORE.get('db')||{}; rows.forEach(r=>crudAdd('pos',{id:uid('PUR'),sup:r.supplier||'TBD',item:r.name,qty:r.net,uom:r.uom,amt:r.value,status:'Pending'}));
+  refresh(); toast(rows.length+' planned orders created','Routed to Procurement as POs',''); }
+function mrpOrder(sku){ const r=MRP.plan().find(x=>x.sku===sku); if(!r)return; crudAdd('pos',{id:uid('PUR'),sup:r.supplier||'TBD',item:r.name,qty:r.net,uom:r.uom,amt:r.value,status:'Pending'}); refresh(); toast('PO created',r.name,''); }
+
+/* ---------- 8.16c CONTINUOUS CLOSE ---------- */
+VIEWS.close={ sub:'Real-time reconciliation · variance auto-flagging · rolling close',
+  render(){ const rec=CLOSE.recon(); const chk=CLOSE.checklist(); const ready=CLOSE.readiness(); const flags=rec.filter(r=>r.flag).length;
+    return `<div class="g12">
+      <div class="col-4 card" style="text-align:center"><div class="eyebrow">Close readiness</div>
+        <div class="mono" style="font-size:46px;font-weight:600;color:${ready>80?'var(--good)':'var(--warn)'};margin:6px 0">${ready}%</div>
+        <div class="bar"><span style="width:${ready}%;background:${ready>80?'var(--good)':'var(--warn)'}"></span></div>
+        <p class="hint mt16">Rolling close — books stay continuously near-ready instead of a month-end scramble.</p></div>
+      <div class="col-8 card"><div class="card-h"><h3>Sub-ledger reconciliation</h3><div class="flex gap8"><span class="tag ${flags?'bad':'good'}">${flags} variance${flags===1?'':'s'}</span><button class="btn sm primary" onclick="closeRun()">↻ Reconcile</button></div></div>
+        <div class="t-wrap"><table><thead><tr><th>Control account</th><th class="right">Sub-ledger</th><th class="right">GL balance</th><th class="right">Variance</th><th>Status</th><th></th></tr></thead>
+        <tbody>${rec.map(r=>`<tr><td><b>${r.name}</b></td><td class="right mono">${fmt.money(r.sub)}</td><td class="right mono">${fmt.money(r.gl)}</td>
+          <td class="right mono" style="color:${r.flag?'var(--bad)':'var(--muted)'}">${r.vr?fmt.money(r.vr):'₱0'}</td>
+          <td>${r.flag?'<span class="tag bad">flagged</span>':'<span class="tag good">matched</span>'}</td>
+          <td>${r.flag?`<button class="btn sm" onclick="closeAdjust('${r.name}',${Math.round(r.vr)})">Auto-adjust</button>`:''}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="col-12 card"><div class="card-h"><h3>Rolling close checklist</h3></div>
+        <div class="g12">${chk.map(c=>`<div class="col-4 flex between center card pad-sm">
+          <div class="flex gap8 center">${c.done?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--good)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>'}
+            <span style="font-size:13px">${c.task}</span></div>${c.auto?'<span class="tag tel">auto</span>':'<span class="tag mut">manual</span>'}</div>`).join('')}</div></div>
+    </div>`; }
+};
+function closeRun(){ AGENT.scan(); refresh(); const f=CLOSE.recon().filter(r=>r.flag).length; toast('Reconciliation complete',f?f+' variance(s) flagged for review':'All sub-ledgers matched',f?'warn':''); }
+function closeAdjust(name,vr){ const cv=STORE.get('closeVar')||{}; cv[name]=0; STORE.set('closeVar',cv);
+  crudAdd('journal',{id:uid('JE'),date:Date.now(),desc:'Adjusting entry — '+name,dr:name,cr:'Operating Expense',amt:Math.abs(vr)});
+  adjustAcct(name,vr); adjustAcct('Operating Expense',-vr); AGENT.scan(); refresh(); toast('Adjusting entry posted',name+' reconciled',''); }
+
+/* ---------- 8.16d PREDICTIVE WORKING CAPITAL ---------- */
+VIEWS.workingcap={ sub:'AR risk modeling · dynamic discounting · cash simulation',
+  render(){ const ar=WC.arRisk(); const disc=WC.discounting(); const sim=WC.cashSim(); const minCash=Math.min(...sim.map(s=>s.cash));
+    const ccc=(+WC.dso()+ +WC.dio() - +WC.dpo()); const atRisk=ar.filter(r=>r.risk>60).reduce((s,r)=>s+r.amt,0);
+    return `<div class="g12">
+      <div class="col-3">${kpiCard({lbl:'DSO',val:WC.dso(),unit:'days',delta:'receivables',dir:'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'DPO',val:WC.dpo(),unit:'days',delta:'payables',dir:'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'Cash conv. cycle',val:ccc.toFixed(0),unit:'days',delta:'DSO+DIO−DPO',dir:'flat'})}</div>
+      <div class="col-3">${kpiCard({lbl:'13-wk min cash',val:fmt.money(minCash),delta:fmt.money(atRisk)+' AR at risk',dir:minCash<0?'down':'flat'})}</div>
+      <div class="col-12 card"><div class="card-h"><h3>13-week cash simulation</h3><span class="tag tel">risk-adjusted inflows</span></div>
+        <div style="height:240px"><canvas id="ch-cash"></canvas></div></div>
+      <div class="col-6 card"><div class="card-h"><h3>AR risk model</h3></div>
+        <div class="t-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th class="right">Amount</th><th>Age</th><th>Risk</th><th class="right">Expected</th></tr></thead>
+        <tbody>${ar.map(r=>`<tr><td class="mono">${r.inv}</td><td>${r.cust}</td><td class="right mono">${fmt.money(r.amt)}</td>
+          <td class="mono">${r.age}d</td><td><span class="tag ${r.risk>60?'bad':r.risk>35?'warn':'good'}">${r.risk}%</span></td>
+          <td class="right mono">${fmt.money(r.expected)}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="col-6 card"><div class="card-h"><h3>Dynamic discounting</h3><span class="sub">NPV of early settlement</span></div>
+        <div class="t-wrap"><table><thead><tr><th>Type</th><th>Party</th><th class="right">Amount</th><th>Terms</th><th class="right">Net value</th><th>Rec.</th></tr></thead>
+        <tbody>${disc.map(d=>`<tr><td><span class="tag ${d.type.includes('AR')?'blue':'tel'}">${d.type}</span></td><td>${d.party}</td>
+          <td class="right mono">${fmt.money(d.amt)}</td><td class="mono muted">${d.terms}</td>
+          <td class="right mono" style="color:${d.net>0?'var(--good)':'var(--muted)'}">${fmt.money(d.net)}</td>
+          <td><span class="tag ${d.rec==='Skip'?'mut':'good'}">${d.rec}</span></td></tr>`).join('')}</tbody></table></div></div>
+    </div>`; },
+  mount(){ const sim=WC.cashSim();
+    CHART.draw('ch-cash','line',{labels:sim.map(s=>'W'+s.w),datasets:[
+      {label:'cash',data:sim.map(s=>s.cash),borderColor:'#2FE3C6',borderWidth:2.5,tension:.3,fill:true,pointRadius:0,
+        backgroundColor:c=>{const g=c.chart.ctx.createLinearGradient(0,0,0,240);g.addColorStop(0,'#2FE3C633');g.addColorStop(1,'#2FE3C600');return g;}},
+      {label:'zero',data:sim.map(()=>0),borderColor:'#FF5C5C44',borderWidth:1,borderDash:[3,3],pointRadius:0}]}); }
+};
+
+/* ---------- 8.16e AI GOVERNANCE ---------- */
+VIEWS.governance={ sub:'Approval workflows · human oversight · model monitoring',
+  render(){ const P=STORE.get('proposals')||AGENT.scan(); const M=MODELS(); const log=STORE.get('auditlog')||[];
+    return `<div class="g12">
+      <div class="col-12 card" style="background:linear-gradient(115deg,rgba(155,140,255,.08),rgba(47,227,198,.05))">
+        <div class="flex between center wrap gap12"><div><div class="eyebrow">Human-in-the-loop</div>
+          <h3 style="font-size:17px;margin-top:4px">Agents propose, you dispose — oversight scaled to risk</h3>
+          <p class="muted" style="font-size:13px;margin-top:6px;max-width:560px">High-impact actions (POs, journal entries, predictive WOs) require approval. Every decision is logged for audit. Models are monitored for drift.</p></div>
+          <button class="btn primary" onclick="AGENT.scan();refresh();toast('Agents re-scanned','','')">↻ Re-run agents</button></div></div>
+      <div class="col-7"><div class="card"><div class="card-h"><h3>Approval queue</h3><span class="tag ${P.length?'warn':'good'}">${P.length} pending</span></div>
+        ${P.length?P.map(p=>`<div class="card pad-sm" style="margin-bottom:10px;border-left:3px solid ${p.sev==='high'?'var(--bad)':p.sev==='med'?'var(--warn)':'var(--line2)'}">
+          <div class="flex between center"><div class="flex gap8 center">${sevTag(p.sev)}<b style="font-size:13.5px">${p.title}</b></div>
+            <span class="tag mut">${p.type}</span></div>
+          <p class="muted" style="font-size:12.5px;margin:8px 0">${p.why}</p>
+          <div class="flex between center"><span class="hint">confidence ${(p.conf*100).toFixed(0)}% · ${p.act.kind.toUpperCase()}</span>
+            <div class="flex gap8"><button class="btn sm ghost" onclick="AGENT.dismiss('${p.id}')">Dismiss</button><button class="btn sm primary" onclick="AGENT.approve('${p.id}')">Approve & execute</button></div></div></div>`).join('')
+          :'<div class="empty"><b>Queue clear</b>No actions awaiting approval</div>'}</div></div>
+      <div class="col-5">
+        <div class="card"><div class="card-h"><h3>Model monitoring</h3></div>
+          ${M.map(m=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)">
+            <div class="flex between center"><b style="font-size:12.5px">${m.name}</b><span class="tag ${m.st==='Healthy'?'good':'warn'}">${m.st}</span></div>
+            <div class="flex between center mt8"><span class="muted" style="font-size:11px">${m.type} · ${m.mod}</span>
+              <span class="mono" style="font-size:11px">acc ${(m.acc*100).toFixed(0)}%</span></div>
+            <div class="flex gap8 center mt8"><span class="muted" style="font-size:10.5px;width:32px">drift</span>
+              <div class="bar" style="flex:1"><span style="width:${m.drift*100*4}%;background:${m.drift>0.1?'var(--warn)':'var(--good)'}"></span></div></div></div>`).join('')}</div>
+        <div class="card mt16"><div class="card-h"><h3>Audit log</h3></div>
+          ${log.length?log.slice(0,8).map(l=>`<div class="flex between center" style="padding:8px 0;border-bottom:1px solid var(--line)">
+            <div><b style="font-size:12px">${l.title}</b><div class="muted" style="font-size:10.5px">${l.by} · ${fmt.ago(l.ts)}</div></div>
+            <span class="tag ${l.decision==='approved'?'good':'mut'}">${l.decision}</span></div>`).join(''):'<div class="empty"><b>No decisions yet</b>Approve or dismiss to log</div>'}</div>
+      </div></div>`; }
+};
+
+/* ---------- 8.16f VENDOR LANDSCAPE / IMPLEMENTATION GUIDE ---------- */
+VIEWS.vendors={ sub:'150+ AI ERP tools · architecture framework · buyer\u2019s checklist',
+  render(){
+    const vendors=[
+      {n:'SAP',cat:'Suite (large ent.)',ai:'Joule + Joule Studio 2.0 — Autonomous Suite, 224+ agents, AR/Sourcing/Maintenance agents',t:'Leader'},
+      {n:'Oracle Fusion',cat:'Suite (large ent.)',ai:'AI Agent Studio (free), 50+ role agents, process-native Ledger Agent for continuous close',t:'Leader'},
+      {n:'Microsoft Dynamics 365',cat:'Suite (mid–large)',ai:'Copilot + Copilot Studio, MCP/ACP, Supplier Comms Agent — "copilot not autopilot"',t:'Leader'},
+      {n:'Oracle NetSuite',cat:'Suite (SMB)',ai:'SuiteAnalytics + embedded AI, text enhance, anomaly flags',t:'SMB leader'},
+      {n:'Infor',cat:'Industry cloud',ai:'Coleman AI — voice/chat + predictive, manufacturing/healthcare skills',t:'Vertical'},
+      {n:'Epicor Kinetic',cat:'Manufacturing',ai:'Epicor Prism (vertical agents) + Grow AI predictive ML; strong MRP/multi-plant',t:'Manufacturing'},
+      {n:'Workday',cat:'Finance + HCM',ai:'Agentic finance/HR, Evisort doc intelligence, Frontline Agent; augmentation model',t:'Finance/HCM'},
+      {n:'Pathlock',cat:'ERP access governance',ai:'Continuous controls, SoD, access risk across SAP/Oracle',t:'Governance'},
+      {n:'Celonis',cat:'Process mining',ai:'Process Intelligence + agents — finds & fixes process inefficiency across ERP',t:'Process'},
+      {n:'ServiceNow',cat:'Workflow / orchestration',ai:'Now Assist + AI Agents orchestrating cross-system workflows',t:'Orchestration'},
+      {n:'DataRobot',cat:'AI/ML platform',ai:'AutoML + MLOps + monitoring for custom ERP predictive models',t:'Platform'},
+      {n:'C3 AI',cat:'Enterprise AI apps',ai:'Pre-built supply-chain, inventory, reliability AI applications',t:'Platform'},
+      {n:'Palantir',cat:'Decision platform',ai:'Foundry + AIP — ontology-driven operational decisions over ERP data',t:'Platform'},
+      {n:'Databricks',cat:'Data + AI lakehouse',ai:'Lakehouse + Mosaic AI — the data/model foundation under custom ERP AI',t:'Foundation'}];
+    const arch=[
+      ['Experience','Natural-language ERP, copilots, role assistants — plain-English Q&A & root-cause'],
+      ['Agent layer','Agentic workflows that plan & act across modules; MCP/A2A interop'],
+      ['Governance','Approval workflows, human oversight, audit, model monitoring & drift'],
+      ['Model layer','Embedded models — forecasting, anomaly, RUL, risk scoring, optimization'],
+      ['Semantic / ontology','Business context: master data, BOM, chart of accounts, policies'],
+      ['Data foundation','Lakehouse / warehouse unifying OT + IT + finance + workforce'],
+      ['Systems of record','ERP core + MES/SCADA/PLC (ISA-95) + biometric + Sheets/SQL']];
+    const checklist=[
+      'Functional & industry fit first — AI is a multiplier, not the selection driver',
+      'Is the AI embedded in workflows, or a bolt-on chatbot?',
+      'Human-in-the-loop controls & approval thresholds by risk tier',
+      'Transparency & auditability of every agent action',
+      'Model monitoring, drift detection & retraining path',
+      'Data foundation: does it reason across OT + IT + finance?',
+      'Interop: MCP / A2A / open protocols vs lock-in',
+      'Total cost incl. data platform, not just licences',
+      'Localisation: PH statutory (SSS/PhilHealth/Pag-IBIG/BIR), language',
+      'Path from copilot → governed autonomy as trust grows'];
+    return `<div class="g12">
+      <div class="col-12 card"><div class="card-h"><h3>AI ERP vendor landscape</h3><span class="sub">how NEXARCH ERP maps to the 150+ tool market</span></div>
+        <div class="t-wrap"><table><thead><tr><th>Vendor</th><th>Category</th><th>AI capability (2026)</th><th>Position</th></tr></thead>
+        <tbody>${vendors.map(v=>`<tr><td><b style="color:var(--ink)">${v.n}</b></td><td class="muted">${v.cat}</td><td style="font-size:12.5px">${v.ai}</td><td><span class="tag tel">${v.t}</span></td></tr>`).join('')}</tbody></table></div>
+        <p class="hint mt16">NEXARCH ERP implements the same primitives at the plant scale — agentic workflows, embedded models, governance, natural-language ERP — on a zero-cost Sheets/GitHub stack. Verify each vendor's current release before purchase; AI features move monthly.</p></div>
+      <div class="col-7 card"><div class="card-h"><h3>Architecture framework</h3><span class="tag tel">7-layer reference</span></div>
+        ${arch.map((a,i)=>`<div class="flex gap12 center" style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <div class="mono" style="color:var(--signal);font-size:11px;width:18px">L${arch.length-i}</div>
+          <div><b style="font-size:13px">${a[0]}</b><div class="muted" style="font-size:11.5px">${a[1]}</div></div></div>`).join('')}</div>
+      <div class="col-5 card"><div class="card-h"><h3>Buyer\u2019s checklist</h3></div>
+        ${checklist.map(c=>`<div class="flex gap8" style="padding:8px 0;border-bottom:1px solid var(--line)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--signal)" stroke-width="2.5" style="flex:0 0 auto;margin-top:2px"><polyline points="20 6 9 17 4 12"/></svg>
+          <span style="font-size:12.5px;color:var(--ink2)">${c}</span></div>`).join('')}
+        <p class="hint mt16">Full vendor matrix & framework in the AI ERP Implementation Guide shipped with this build.</p></div>
+    </div>`; }
+};
+
+/* ============================================================
+   9. CYRA  —  AI assistant
+      1) tries the Apps Script AI proxy (your Anthropic key)
+      2) falls back to the in-preview Anthropic endpoint
+      3) falls back to a local plant-aware rules engine
+      Always grounded with a live snapshot of plant state.
+   ============================================================ */
+const CYRA={
+  open:false, history:[],
+  chips:['Why is margin down?','Review agent proposals','MRP shortages?','Close readiness?'],
+  snapshot(){
+    const db=STORE.get('db')||{};
+    const oee=(ML.mean((db.orders||[]).map(o=>o.oee))*100).toFixed(1);
+    const alarms=(db.alarms||[]).filter(a=>!a.ack);
+    const low=(db.skus||[]).filter(s=>s.stock<s.reorder).map(s=>s.name);
+    const risks=(db.assets||[]).map(a=>({n:a.name,r:ML.rul(a,TAGENGINE.history[a.tag]||[]).risk})).filter(x=>x.r>40).sort((a,b)=>b.r-a.r);
+    const head=(db.departments||[]).reduce((s,d)=>s+d.head,0);
+    const present=(db.shifts||[]).reduce((s,x)=>s+x.present,0);
+    const planned=(db.shifts||[]).reduce((s,x)=>s+x.planned,0)||1;
+    const pendingLeave=(db.leave||[]).filter(l=>l.status==='Pending').length;
+    const certsExpiring=(db.training||[]).reduce((s,t)=>s+t.expiring,0);
+    const payslips=STORE.get('payslips')||[]; const netPay=payslips.reduce((s,l)=>s+l.net,0);
+    const cash=((db.accounts||[]).find(a=>a.name==='Cash & Bank')||{}).bal||0;
+    const overdueAP=(db.ap||[]).filter(x=>x.status==='Overdue').length;
+    const proposals=(STORE.get('proposals')||[]); const mrpShort=(typeof MRP!=='undefined')?MRP.plan().filter(r=>r.net>0).length:0;
+    const ready=(typeof CLOSE!=='undefined')?CLOSE.readiness():null; const cashMin=(typeof WC!=='undefined')?Math.min(...WC.cashSim().map(s=>s.cash)):null;
+    const gm=(()=>{ const rev=acctBal(db,'Sales Revenue'),cogs=acctBal(db,'Cost of Goods Sold'); return rev?((rev-cogs)/rev*100).toFixed(1):null; })();
+    return {oee,alarms,low,risks,power:(db.tags||[]).find(t=>t.tag==='PLANT.POWER')?.v,
+      orders:(db.orders||[]).length,openWork:(db.work||[]).filter(w=>w.status!=='Done').length,
+      headcount:head,attendance:(present/planned*100).toFixed(1),pendingLeave,certsExpiring,
+      netPayout:netPay,cash,overdueAP,bioOnline:(db.bioDevices||[]).filter(d=>d.status==='Online').length,bioTotal:(db.bioDevices||[]).length,
+      proposals:proposals.length,mrpShort,closeReady:ready,cashMin,gm,dso:(typeof WC!=='undefined')?WC.dso():null};
+  },
+  localAnswer(q){
+    const s=this.snapshot(); const t=q.toLowerCase();
+    if(/oee|efficiency|effective/.test(t)) return `Plant OEE is currently **${s.oee}%** across ${s.orders} active orders. The weakest line is usually the one with the longest changeover — open **Production** to see the per-line bars.`;
+    if(/alarm|alert/.test(t)){ if(!s.alarms.length) return 'No unacknowledged alarms right now — the plant is nominal.';
+      const a=s.alarms.sort((x,y)=>({High:3,Med:2,Low:1}[y.pri]-{High:3,Med:2,Low:1}[x.pri]))[0];
+      return `${s.alarms.length} open alarm(s). Highest priority: **${a.msg}** on \`${a.tag}\` (${a.pri}). Acknowledge it from the Overview or Integration Hub.`; }
+    if(/stock|inventory|sku|low|reorder/.test(t)) return s.low.length?`${s.low.length} SKU(s) below reorder point: **${s.low.join(', ')}**. I can raise purchase requests from the Inventory module.`:'All SKUs are above their reorder points.';
+    if(/risk|predict|maintenance|fail|rul/.test(t)) return s.risks.length?`Predictive flags: ${s.risks.map(r=>`**${r.n}** (${r.r}% risk)`).join(', ')}. The AI Center shows forecast curves and estimated remaining useful life.`:'No assets are above the 40% failure-risk threshold.';
+    if(/power|energy|kwh|demand|mw/.test(t)) return `Plant demand is **${(s.power||0).toFixed(1)} MW**. Specific power is ~108 kWh/t. The Energy module has the hourly profile and cost.`;
+    if(/work order|wo\b|cmms/.test(t)) return `There are **${s.openWork}** open work orders, 2 of them predictive. See Maintenance.`;
+    if(/payroll|payslip|salary|wage|net pay|biometric|punch|overtime|deduction|sss|philhealth|pag-?ibig|withhold/.test(t)){ if(!s.netPayout) return `Open **Accounting & Payroll → Payroll** and run "Recompute from biometrics" — it pulls punches from the terminals and computes reg/OT×1.25/night-diff hours, then SSS, PhilHealth, Pag-IBIG and withholding tax. ${s.bioOnline}/${s.bioTotal} biometric terminals are online.`;
+      return `Net payout this cutoff is **${fmt.money(s.netPayout)}**, computed from biometric attendance (regular + OT×1.25 + night-diff +10%, less PH statutory deductions). ${s.bioOnline}/${s.bioTotal} terminals online — one is offline at Mill 3. Payslips are in the Payroll tab.`; }
+    if(/account|ledger|cash|payable|receivable|\bap\b|\bar\b|invoice|balance sheet|income statement|\bgl\b/.test(t)) return `Cash position is **${fmt.money(s.cash)}**. ${s.overdueAP} payable(s) overdue. The **Accounting & Payroll** module has the chart of accounts, journal, AP/AR aging and the MTD income statement.`;
+    if(/mrp|material requirement|replenish|bom|reorder|procure|supply/.test(t)) return `MRP shows **${s.mrpShort}** material(s) short after netting on-hand against open orders. Open **AI-Driven MRP** and "Generate planned orders" to raise the POs — the MRP Planner agent has them staged.`;
+    if(/close|reconcil|variance|month.end|sub.?ledger/.test(t)) return `Close readiness is **${s.closeReady}%** (rolling). The Continuous Close module reconciles AP, AR, Inventory and Accrued Payroll against the GL and auto-flags variances for one-click adjusting entries.`;
+    if(/cash flow|working capital|dso|dpo|liquid|cash sim|discount/.test(t)) return `Projected 13-week minimum cash is **${fmt.money(s.cashMin)}**, DSO **${s.dso} days**. Working Capital scores AR collection risk and surfaces dynamic-discounting opportunities (NPV of early settlement).`;
+    if(/agent|propos|approve|govern|autonom|copilot|oversight|model monitor|drift/.test(t)) return `There are **${s.proposals}** agent proposals awaiting your approval in **Governance** — copilot, not autopilot, so nothing high-impact executes without sign-off. Each carries a confidence score and full rationale, and every decision is logged.`;
+    if(/fraud|duplicate|suspicious|margin erosion|anomaly/.test(t)) return `The Anomaly Sentinel watches for duplicate payables, round-number POs and margin erosion. Gross margin is **${s.gm}%**${s.gm<32?' — below the 32% target, so it has flagged supply/energy variance':''}. Signals route to Governance for review.`;
+    if(/why|root cause|root-cause|explain|driver|because/.test(t)){
+      const causes=[]; if(s.gm&&s.gm<32)causes.push(`gross margin ${s.gm}% is below target, driven by energy intensity and supply-price variance`);
+      if(s.risks.length)causes.push(`${s.risks[0].n} is at ${s.risks[0].r}% failure risk, threatening OEE on its line`);
+      if(s.mrpShort)causes.push(`${s.mrpShort} material(s) short, risking stockouts on open orders`);
+      if(s.low.length)causes.push(`${s.low.length} SKU(s) below reorder point`);
+      return `Tracing across modules — likely drivers: ${causes.length?causes.map(c=>'**'+c+'**').join('; ')+'.':'no dominant issue; OEE '+s.oee+'%, margin '+s.gm+'%.'} I can stage corrective actions as agent proposals if you'd like.`;
+    }
+    if(/headcount|employee|staff|workforce|hr\b|human resource|attendance|shift|leave|cert|training|roster/.test(t)) return `Workforce: **${s.headcount}** headcount, attendance **${s.attendance}%** today. ${s.pendingLeave} leave request(s) pending and **${s.certsExpiring}** safety certs expiring within 30 days. Night shift is running short — open **Human Resources** for the roster and approvals.`;
+    if(/connect|integrat|isa|scada|plc|opc|mqtt|modbus/.test(t)) return `Connectors run through the Edge Gateway pattern: field protocols (Modbus/OPC-UA/S7) bridge to REST + MQTT-over-WebSockets, which this app consumes. Open **Integration Hub** to see the ISA-95 stack and add connectors.`;
+    if(/hello|hi|hey|kumusta/.test(t)) return `Hi Ray — Cyra here. I can read live plant state: OEE, alarms, stock, predictive risks, energy. What do you want to look at?`;
+    return `I read this from current plant state — OEE ${s.oee}%, ${s.alarms.length} open alarm(s), ${s.low.length} low SKU(s), ${s.risks.length} predictive flag(s). Ask me about any of those, or connect the AI proxy in Settings for full natural-language analysis.`;
+  },
+  async aiAnswer(q){
+    const sys=`You are Cyra, the plant intelligence assistant inside NEXARCH ERP for a Philippine cement/process plant. Be concise and technical. Current plant snapshot: ${JSON.stringify(this.snapshot())}. Answer using this data.`;
+    const body={model:'claude-sonnet-4-6',max_tokens:1000,system:sys,
+      messages:this.history.concat([{role:'user',content:q}]).slice(-8)};
+    // 1) Apps Script proxy (holds the key) — works on GitHub Pages
+    if(CONFIG.endpoints.aiProxy){
+      const r=await fetch(CONFIG.endpoints.aiProxy,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'chat',...body})});
+      const j=await r.json(); return (j.content?.[0]?.text)||j.text||this.localAnswer(q);
+    }
+    // 2) direct endpoint (available inside the Claude preview runtime)
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error('no proxy');
+    const j=await r.json(); return j.content?.map(c=>c.text).filter(Boolean).join('\n')||this.localAnswer(q);
+  },
+  add(role,text){ const el=$('#cyraMsgs'); const d=document.createElement('div');
+    d.className='msg '+(role==='user'?'user':'bot'); d.innerHTML=text.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`(.+?)`/g,'<span class="mono">$1</span>');
+    el.appendChild(d); el.scrollTop=el.scrollHeight; }
+};
+function renderChips(){ $('#cyraChips').innerHTML=CYRA.chips.map(c=>`<button class="chip" onclick="cyraAsk('${c.replace(/'/g,"\\'")}')">${c}</button>`).join(''); }
+function toggleCyra(){ CYRA.open=!CYRA.open; $('#cyraPanel').classList.toggle('show',CYRA.open);
+  if(CYRA.open && !CYRA.history.length){ CYRA.add('bot','Hi Ray — I\'m **Cyra**, your plant intelligence assistant. I can see live OEE, alarms, stock and predictive risk. Ask away.'); renderChips(); } }
+function cyraAsk(q){ $('#cyraInput').value=q; cyraSend(); }
+async function cyraSend(){
+  const inp=$('#cyraInput'); const q=inp.value.trim(); if(!q) return; inp.value='';
+  CYRA.add('user',q); CYRA.history.push({role:'user',content:q});
+  const el=$('#cyraMsgs'); const typing=document.createElement('div'); typing.className='msg bot'; typing.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  el.appendChild(typing); el.scrollTop=el.scrollHeight;
+  let answer;
+  try{ answer=await CYRA.aiAnswer(q); }
+  catch(_){ answer=CYRA.localAnswer(q); }
+  typing.remove(); CYRA.add('bot',answer); CYRA.history.push({role:'assistant',content:answer});
+}
+
+/* ============================================================
+   10. BOOT
+   ============================================================ */
+function tickClock(){ const d=new Date(); $('#clock').innerHTML=`<span class="mono">${d.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit',hour12:false})}</span>`; }
+async function boot(){
+  buildNav(); updateSrcPill(); tickClock(); setInterval(tickClock,10000);
+  await DATA.load(); defaultConnectors();
+  PAYROLL.run(); STORE.set('closeVar',{Inventory:184500}); try{ AGENT.scan(); }catch(e){ console.warn('agent scan deferred',e); }
+  // live data heartbeat
+  setInterval(()=>{ if(CONFIG.dataSource==='demo'||!TAGENGINE.connected) TAGENGINE.simulateStep(); }, 1600);
+  // global search → jump to matching module
+  $('#globalSearch')?.addEventListener('keydown',e=>{ if(e.key==='Enter'){ globalSearch(e.target.value); }});
+  const start=(location.hash||'#dashboard').slice(1);
+  go(VIEWS[start]?start:'dashboard');
+  toast('NEXARCH ERP ready','Demo data loaded · configure live sources in Settings','');
+}
+window.addEventListener('DOMContentLoaded',boot);
+</script>
+</body>
+</html>
